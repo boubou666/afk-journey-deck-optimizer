@@ -8,7 +8,7 @@ It simulates every possible deck thousands of times, because cards are flipped i
 
 - Pick a building, then an item, to see its best deck.
 - Set your own card levels and copies under "Your process cards". They are saved in your browser only.
-- A few card texts are ambiguous. Those rules are switches under "Fine-tuning", and the odds have not been checked against many real crafts yet.
+- A few card texts are ambiguous. Those rules are switches under "Fine-tuning", and the odds have not been checked against real crafts yet.
 
 ## Run it locally
 

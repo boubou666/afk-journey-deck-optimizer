@@ -229,7 +229,7 @@ function simulate(item, counts, rules, runs, rng = Math.random) {
       const j = Math.floor(rng() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
-    const p = play(item, order, rules, rng), q = p.reduce((a, b) => a * b, 1);
+    const p = play(item, order, rules, rng), q = p.reduce((a, b) => a * b, item.boost || 1); // boost = one-time multiplier on the final quality
     scores[r] = q; sum += q;
     item.stars.forEach((s, i) => { if (q >= s) atLeast[i]++; });
   }

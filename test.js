@@ -156,4 +156,9 @@ for (const b of BUILDINGS) for (const c of b.cards) for (const n of c.next || []
   const target = BUILDINGS.flatMap(x => x.items).find(i => i.name === n.need.item);
   assert.ok(target && n.need.stars <= target.stars.length && n.level > c.level, c.name);
 }
+// One-time x2 on the final quality: 2 Forge always end at 25 or 0, or 50 with the boost
+const twoForge = { ...forge, deckSize: 2, stars: [50], bonus: { kind: 'none', v: {} } }, only = forge.cards.map(c => c.kind === 'forge' ? 2 : 0);
+assert.equal(E.simulate(twoForge, only, rules, 500).atLeast[0], 0);
+const boosted = E.simulate({ ...twoForge, boost: 2 }, only, rules, 5000).atLeast[0];
+assert.ok(boosted > 0.45 && boosted < 0.55, 'boost ' + boosted);
 console.log('all tests passed');

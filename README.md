@@ -18,6 +18,10 @@ Download the repo and open `index.html`. There is nothing to install.
 - `engine.js`: the simulator
 - `test.js`: rule tests, run with `node test.js`
 
+## License
+
+The code is under the [MIT License](LICENSE). It does not cover the game's artwork in `art/`.
+
 ## Credits
 
 Unofficial fan project, not affiliated with the makers of AFK Journey. The game's artwork, in `art/`, belongs to its respective owners.

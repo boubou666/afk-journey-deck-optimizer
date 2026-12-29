@@ -56,6 +56,8 @@
   .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(196px,1fr)); gap:14px }
   .card { background:var(--card); border-radius:16px 16px 20px 6px; padding:12px 14px 14px; text-align:center; box-shadow:3px 4px 0 #b9ae9c; display:flex; flex-direction:column; align-items:center }
   .card img { width:96px } .card strong { font-size:1.1rem; margin-top:2px } .card p { margin:3px 0 10px; font-size:.9rem; line-height:1.3; color:var(--mute) }
+  .lv { display:flex; gap:4px; margin:5px 0 2px } .lv button { border:1px solid #b9ab98; border-radius:12px; background:none; padding:2px 11px; font-size:.86rem } .lv [aria-pressed=true] { background:var(--go); border-color:var(--go); color:#fff; font-weight:700 }
+  .need { border:0; background:none; padding:3px 0; font-size:.84rem; line-height:1.25; color:#7a4a12; text-decoration:underline; text-underline-offset:2px } #boost { margin:0 0 12px } #boost[hidden] { display:none } #boost .alt { margin:0 0 0 4px; padding:4px 14px }
   .bar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:end } .card .bar { justify-content:center; margin-top:auto; gap:8px }
   label.f { display:grid; gap:2px; font-size:.84rem; color:var(--mute); min-width:0; max-width:100%; text-align:left }
   .f input,.f select { background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:5px 8px; max-width:100%; font-size:1rem } .f input { width:104px } .card .f input { width:70px }
@@ -96,6 +98,7 @@
   <h2>Top decks</h2>
   <div id="others"></div>
   <h2>Your process cards</h2>
+  <p id="boost">Try all cards at: <button type="button" class="alt" id="mine">My levels</button> <button type="button" class="alt" id="maxed">Next levels</button></p>
   <div class="cards" id="cards"></div>
   <h2>Fine-tuning</h2>
   <details><summary>Rules not confirmed yet</summary><div class="rules" id="rules"></div></details>
@@ -115,9 +118,10 @@ if (!saved) { // carry over card edits made before the Kitchen shared one card s
   saved = { rules: old && old.rules, buildings: first ? { Kitchen: { cards: first.cards } } : {} };
 }
 const buildings = copy(BUILDINGS);
+const baseCard = (b, c) => BUILDINGS.find(x => x.name === b.name).cards.find(x => x.kind === c.kind);
 for (const b of buildings) {
   const s = (saved.buildings || {})[b.name] || {};
-  for (const c of b.cards) { const o = (s.cards || []).find(x => x.kind === c.kind); if (o) { c.max = o.max; Object.assign(c.v, o.v); } }
+  for (const c of b.cards) { const o = (s.cards || []).find(x => x.kind === c.kind); if (o) { c.max = o.max; if ((o.level ?? c.level) >= c.level) { setLevel(c, baseCard(b, c), o.level ?? c.level); Object.assign(c.v, o.v); } } }
   for (const i of b.items) { // blanks saved earlier must not hide details added to items.js since
     const o = (s.items || {})[i.name] || {};
     for (const k of ['deckSize', 'bonus', 'colors']) i[k] = o[k] ?? i[k];
@@ -158,6 +162,21 @@ function bonusPick(it) {
   pick.value = it.bonus ? it.bonus.kind : '';
   pick.onchange = () => { it.bonus = { kind: pick.value, v: copy(BONUSES[pick.value].v) }; changed(); draw(); };
   return el('label', { className: 'f' }, 'Bonus', pick);
+}
+// Level buttons and what unlocks the next level.
+function levels(c) {
+  const base = baseCard(items[cur].b, c), next = base.next || [];
+  const box = el('div', { className: 'lv' }, ...[base, ...next].map(n => {
+    const t = el('button', { type: 'button', textContent: 'Lvl ' + n.level + (n === base && base.next && !next.length ? ' (max)' : ''), onclick: () => { setLevel(c, base, n.level); save(); draw(); find(); } });
+    t.setAttribute('aria-pressed', c.level === n.level); return t;
+  }));
+  const needs = next.map(n => el('button', { type: 'button', className: 'need', title: 'Show the best deck for this', textContent: `Lvl ${n.level} needs ${n.need.count}× ${n.need.item}, ${n.need.stars}★${n.need.stars < 4 ? ' or more' : ''}`,
+    onclick: () => { $('goal').value = n.need.stars - 1; choose(items.findIndex(x => x.i.name === n.need.item)); } }));
+  return [box, ...needs];
+}
+function allLevels(up) {
+  for (const c of cards()) { const base = baseCard(items[cur].b, c); setLevel(c, base, up && base.next && base.next.length ? base.next.at(-1).level : base.level); }
+  save(); draw(); find();
 }
 function drawTexts() {
   drawBonus();
@@ -219,9 +238,10 @@ function show(n) {
 }
 function draw() {
   const it = item();
-  $('cards').replaceChildren(...cards().map(c => el('div', { className: 'card' }, pic('card', c.name, ''), el('strong', { textContent: c.name }), el('p'),
+  $('cards').replaceChildren(...cards().map(c => el('div', { className: 'card' }, pic('card', c.name, ''), el('strong', { textContent: c.name }), ...levels(c), el('p'),
     el('div', { className: 'bar' }, num('copies', c, 'max', 0, 12), ...Object.keys(c.v).map(k => num(k, c.v, k, 0, 9999))))));
   drawTexts();
+  $('boost').hidden = !cards().some(c => (c.next || []).length);
   $('settings').replaceChildren(num('Deck size', it, 'deckSize', 1, 12), bonusPick(it), ...(it.bonus ? Object.keys(it.bonus.v).map(k => num('Bonus: ' + k, it.bonus.v, k, 0, 9999)) : []), num('Colors multiplied', it, 'colors', 1, 5),
     ...it.stars.map((_, i) => num(`${i + 1}★ from`, it.stars, i, 1, 1e9)));
   $('rules').replaceChildren(...Object.entries(RULES).filter(([, r]) => !r.in || r.in === items[cur].b.name).map(([k, r]) => {
@@ -269,6 +289,7 @@ async function find() {
   $('go').disabled = false;
 }
 [['stars', 'Average stars'], ['mean', 'Average quality'], ...[0, 1, 2, 3].map(i => [i, `Chance of ${i + 1}★ or more`])].forEach(([v, t]) => $('goal').append(el('option', { value: v, textContent: t })));
+$('mine').onclick = () => allLevels(false); $('maxed').onclick = () => allLevels(true);
 $('goal').onchange = find; $('go').onclick = find;
 $('reset').onclick = () => {
   const { b, i } = items[cur], original = copy(BUILDINGS.find(x => x.name === b.name));

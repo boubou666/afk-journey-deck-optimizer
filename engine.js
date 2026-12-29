@@ -117,7 +117,9 @@ function play(item, order, rules, rng = Math.random) {
 
   // Alchemy state. drain = points every color loses per later card effect.
   let drain = 0, harmonia = false, chargedUntil = -1, chargeMult = 1;
-  let reversal = rules.reversalPassive && order.some(c => c.kind === 'reversal');
+  // reversal = how many times over the prevented loss is added to the highest color (0 = no Reversal yet).
+  const strength = c => c ? c.v.mult || 1 : 0;
+  let reversal = rules.reversalPassive ? strength(order.find(c => c.kind === 'reversal')) : 0;
   // On a tie these are two different colors; which is which does not matter for the product.
   const highest = () => pts.indexOf(Math.max(...pts));
   const lowest = () => pts.lastIndexOf(Math.min(...pts));
@@ -131,18 +133,18 @@ function play(item, order, rules, rng = Math.random) {
     const fromHigh = rules.doubleLosses ? n * twice : n;
     if (harmonia) { lose(hi, fromHigh); return; }
     for (let i = 0; i < pts.length; i++) if (i !== lo || !reversal) lose(i, i === hi ? fromHigh : n);
-    if (reversal) gain(hi, n);
+    if (reversal) gain(hi, n * reversal);
   };
   const alchemy = (c, at) => {
     const before = drain, v = c.v;
-    if (c.kind === 'ingredients') { const hi = highest(), lo = lowest(); gain(hi, v.points); if (reversal) gain(hi, v.cost); else lose(lo, v.cost); }
-    else if (c.kind === 'grind') gainLowest(v.points, at);
+    if (c.kind === 'ingredients') { const hi = highest(), lo = lowest(); gain(hi, v.points); if (reversal) gain(hi, v.cost * reversal); else lose(lo, v.cost); }
+    else if (c.kind === 'grind') { const hi = highest(); gainLowest(v.points, at); if (v.cost) lose(hi, rules.doubleLosses ? v.cost * twice : v.cost); }
     else if (c.kind === 'distill') pts[highest()] *= twice === 1 ? v.mult : rules.doubleDistill ? v.mult * 2 : 1 + (v.mult - 1) * 2;
     else if (c.kind === 'crystallize') { if (rules.overchargeDoubles) gainLowest(pts[lowest()] * (v.mult - 1), at); else pts[lowest()] *= v.mult; }
     else if (c.kind === 'overload') { gain(highest(), v.points); drain += v.cost; }
     else if (c.kind === 'enchant') { gainLowest(v.points, at); drain += v.cost; }
     else if (c.kind === 'fuse') end.push(c);
-    else if (c.kind === 'reversal') reversal = true;
+    else if (c.kind === 'reversal') reversal = strength(c);
     else if (c.kind === 'conflux') { const hi = highest(), lo = lowest(); gain(hi, pts[lo] * v.percent / 100); }
     else if (c.kind === 'harmonia') harmonia = true;
     else if (c.kind === 'overcharge') { chargedUntil = at + v.cards; chargeMult = v.mult; }
@@ -172,12 +174,12 @@ function play(item, order, rules, rng = Math.random) {
       if (c.kind === 'heat') {
         heatHit(c, false);
         if (single) continue;
-        let re = 0;
+        let re = rules.heatChains ? ferment : 0; // chained: the guaranteed retriggers come first, then the chance goes on
         while (rng() * 100 < c.v.chance && re < 50) { re++; if (!rules.heatChains) break; }
         re = Math.max(re, ferment);
         for (let i = 0; i < re; i++) heatHit(c, true);
       } else if (c.kind === 'cut') {
-        for (let i = 0; i < (single ? 1 : 1 + cuts); i++) cutHit(c);
+        for (let i = 0; i < (single ? 1 : 1 + cuts * (c.v.extra ?? 1)); i++) cutHit(c);
       } else if (c.kind === 'season') pts[color()] *= c.v.mult;
       else if (c.kind === 'slow') { if (!rules.slowPassive) slow += c.v.points; }
       else if (c.kind === 'ferment') ferment = rules.fermentStacks ? ferment + c.v.times : Math.max(ferment, c.v.times);
@@ -192,8 +194,8 @@ function play(item, order, rules, rng = Math.random) {
         for (let i = 0; i < unseen; i++) pts[color()] += c.v.points;
       }
       else if (c.kind === 'soulbind') { pts[color()] += c.v.points; enhancers.forEach(enhance); }
-      else if (c.kind === 'bake' || c.kind === 'exact') end.push(c);
-      else enhance(c);
+      else if (c.kind === 'bake' || c.kind === 'exact') { if (c.v.points) pts[color()] += c.v.points; end.push(c); }
+      else { if (c.kind === 'charge' && c.v.points) pts[color()] += c.v.points; enhance(c); }
     }
     if (['heatUp', 'charge', 'multi'].includes(c.kind) || (c.kind === 'reforge' && rules.reforgeEnhances) || (c.kind === 'expert' && rules.expertEnhances)) enhancers.push(c);
     if (c.kind === 'cut') cuts = key === 'banquet' ? 0 : cuts + 1;
@@ -242,8 +244,14 @@ function simulate(item, counts, rules, runs, rng = Math.random) {
 // Search passes: simulate every deck a little, then only the best ones more.
 const PASSES = [{ runs: 300, keep: 250 }, { runs: 2000, keep: 20 }, { runs: 40000, keep: 10 }];
 
+// Switches a card to another of its levels; base is the untouched card from items.js.
+function setLevel(card, base, level) {
+  const step = (base.next || []).find(n => n.level === level) || base;
+  card.level = step.level; card.text = step.text || base.text; card.v = { ...step.v };
+}
+
 // goal: 'stars', 'mean', or a star index 0..3
 const metric = (r, goal) => goal === 'stars' ? r.avgStars : goal === 'mean' ? r.mean : r.atLeast[goal];
 const byGoal = goal => (a, b) => metric(b, goal) - metric(a, goal) || b.mean - a.mean;
 
-if (typeof module !== 'undefined') module.exports = { RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric };
+if (typeof module !== 'undefined') module.exports = { RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric, setLevel };

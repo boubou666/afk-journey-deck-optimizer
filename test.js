@@ -129,4 +129,31 @@ assert.equal(product(['overload', 'grind'], { kind: 'outputRatio', v: { mult: 3,
 assert.equal(product(['ingredients', 'grind'], { kind: 'outputRatio', v: { mult: 3, ratio: 5 } }), 15 * 4);
 assert.deepEqual(ap(['ingredients', 'ingredients', 'reversal']), [30, 0]);
 assert.deepEqual(ap(['ingredients', 'ingredients', 'reversal'], { reversalPassive: true }), [36, 0]);
+// Card levels
+const base = BUILDINGS[1].cards.find(c => c.kind === 'charge'), lv = JSON.parse(JSON.stringify(base));
+E.setLevel(lv, base, 4);
+assert.deepEqual([lv.level, lv.v.points], [4, 5]);
+const pyro = BUILDINGS[1].cards.find(c => c.kind === 'pyro'), soul = BUILDINGS[1].cards.find(c => c.kind === 'soulbind');
+const sorted = order => E.play(forge, order, rules, low).sort((a, b) => b - a);
+assert.deepEqual(sorted([lv, pyro]), [23, 18]);
+assert.deepEqual(sorted([lv, soul]), [10, 0]); // Soulbind repeats the enhancing effect, not the points
+E.setLevel(lv, base, 3);
+assert.deepEqual([lv.level, lv.v, lv.text], [3, base.v, base.text]);
+const up = Object.fromEntries(BUILDINGS[2].cards.map(c => { const x = JSON.parse(JSON.stringify(c)); if (c.next.length) E.setLevel(x, c, c.next[0].level); return [c.kind, x]; }));
+const upPlay = kinds => E.play(alch, kinds.map(k => up[k]), rules, low).sort((a, b) => b - a);
+assert.deepEqual(upPlay(['ingredients', 'grind']), [18, 6]);
+assert.deepEqual(upPlay(['overload', 'reversal', 'enchant']), [100 + (6 - 3) * 2, 30]); // loses 3 and gains 6 at Reversal and at Enchant
+assert.deepEqual(upPlay(['ingredients', 'enchant', 'fuse']), [39, 29]);
+const cook = { deckSize: 3, colors: 2, bonus: { kind: 'none', v: {} }, stars: [], cards: BUILDINGS[0].cards };
+const K9 = Object.fromEntries(cook.cards.map(c => { const x = JSON.parse(JSON.stringify(c)); if (c.next.length) E.setLevel(x, c, c.next[0].level); return [c.kind, x]; }));
+const cookPlay = (kinds, r = {}, rng = low) => E.play(cook, kinds.map(k => K9[k]), { ...rules, ...r }, rng);
+assert.deepEqual(cookPlay(['cut', 'cut', 'cut']), [(1 + 3 + 5) * 13, 0]);
+assert.deepEqual(cookPlay(['bake', 'cut']), [11.5, 11.5]);
+const never = () => 0.5; // picks the second color, no retrigger, no bonus
+assert.deepEqual(cookPlay(['ferment', 'heat'], {}, never), [0, 40]);
+assert.deepEqual(cookPlay(['ferment', 'slow', 'heat'], { heatChains: true }, never), [20, 60]);
+for (const b of BUILDINGS) for (const c of b.cards) for (const n of c.next || []) {
+  const target = BUILDINGS.flatMap(x => x.items).find(i => i.name === n.need.item);
+  assert.ok(target && n.need.stars <= target.stars.length && n.level > c.level, c.name);
+}
 console.log('all tests passed');

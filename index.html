@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFK Journey deck optimizer</title>
+<link rel="icon" href="art/card/forge.webp">
+<style>
+  :root { --paper:#ece8dc; --card:#fffdf7; --ink:#4b3f45; --mute:#746870; --line:#d5ccbd; --go:#3f8246; --dark:#2b2126; --a:#c8621b; --a2:#f0a13a; --gold:#e8c987;
+    --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.45' stop-color='%2389d6ff'/%3E%3Cstop offset='1' stop-color='%23b58cff'/%3E%3C/linearGradient%3E%3Cpath d='M12 1c1 7 4 10 11 11-7 1-10 4-11 11-1-7-4-10-11-11 7-1 10-4 11-11z' fill='url(%23g)' stroke='%235c4a8c' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  [data-building="Forge"] { --a:#a8321f; --a2:#ee7d3a } [data-building="Alchemy Workshop"] { --a:#5b3a9e; --a2:#a77be8 }
+  * { box-sizing:border-box }
+  html { color-scheme:light }
+  body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; color:var(--ink); font:16px/1.45 "Book Antiqua",Palatino,"Palatino Linotype",Georgia,serif;
+    background:var(--paper) repeating-linear-gradient(135deg,#0000 0 5px,#8a7a5a0d 5px 6px) }
+  button,select,input { font:inherit; color:inherit } button { cursor:pointer }
+  :focus-visible { outline:3px solid #2f7fd0; outline-offset:2px }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  header { flex:none; position:relative; z-index:1; color:#fff; background:linear-gradient(#1d1519,var(--dark)); border-bottom:5px solid var(--a); box-shadow:0 3px 0 var(--a2),0 8px 18px #0003 }
+  header>div { max-width:1320px; margin:auto; padding:12px 20px 0; display:flex; flex-wrap:wrap; gap:4px 28px; align-items:end }
+  h1 { font-size:1.35rem; margin:0 0 11px; font-style:italic; letter-spacing:.01em }
+  #tabs { display:flex; gap:6px; min-width:0 }
+  #tabs button { flex:0 1 auto; min-width:0; border:0; padding:7px 10px 8px; background:none; border-radius:14px 14px 0 0 }
+  #tabs img { display:block; width:100%; height:auto; opacity:.62; filter:saturate(.5) } #tabs button:hover img { opacity:.9; filter:none }
+  #tabs [aria-pressed=true] { background:linear-gradient(var(--a2),var(--a)) } #tabs [aria-pressed=true] img { opacity:1; filter:drop-shadow(0 2px 2px #0006) }
+  main { flex:1; min-height:0; width:100%; max-width:1320px; margin:0 auto; padding:0 20px; display:grid; grid-template:minmax(0,1fr)/376px minmax(0,1fr); gap:18px }
+  #picker,#panel { min-height:0; overflow:hidden auto; scrollbar-width:thin; scrollbar-color:#b9ab98 #0000 } #panel { padding:24px 10px 40px 4px }
+  #picker { display:grid; grid-template-columns:repeat(3,110px); gap:12px; grid-auto-rows:max-content; align-content:start; padding:24px 8px 24px 4px }
+  .tile { width:110px; height:159px; flex:none; display:flex; flex-direction:column; border:0; padding:0; background:var(--card); border-radius:16px 16px 20px 6px; overflow:hidden; box-shadow:2px 3px 0 #b9ae9c; transition:transform .12s }
+  .tile img { width:110px; height:115px; flex:none; display:block } .tile span { margin:auto; padding:3px 2px 8px; font-size:.82rem; line-height:1.12; font-weight:700 }
+  .tile:hover { transform:translateY(-2px) } .tile[aria-pressed=true] { background:var(--go); color:#fff; box-shadow:0 0 0 3px var(--go),2px 5px 0 3px #b9ae9c }
+  #stage { position:relative; color:#f5ecdf; border-radius:18px; overflow:hidden; border:2px solid #54434a; box-shadow:0 6px 18px #0004;
+    background:conic-gradient(from 45deg at 50% 50%,#ffffff06 25%,#0000 0 50%,#ffffff06 0 75%,#0000 0) 0 0/64px 96px,var(--dark) }
+  .top { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(290px,1fr) }
+  #scene { width:100%; aspect-ratio:490/262; object-fit:cover; display:block }
+  .info { padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:14px; background:linear-gradient(100deg,#0000,#ffffff0d) }
+  .plaque { border:1px solid var(--gold); outline:2px solid var(--gold); outline-offset:-7px; background:#0004; padding:13px 18px; border-radius:3px; line-height:1.35 }
+  .plaque b { color:var(--gold) } .plaque div { font-size:.95rem }
+  .cap { font-size:.9rem; color:#dccfc4 }
+  .odd { display:grid; grid-template-columns:78px 1fr 58px; gap:10px; align-items:center; height:27px } .odd b { text-align:right; font-variant-numeric:tabular-nums }
+  .stars { display:inline-flex; vertical-align:-3px } .stars i { width:1.15em; height:1.15em; background:var(--star) center/contain no-repeat; margin-right:-1px }
+  .bar-bg { height:10px; border-radius:6px; background:#0007; overflow:hidden; box-shadow:inset 0 0 0 1px #ffffff1f } .bar-fg { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,var(--a),var(--a2)) }
+  .deckbar { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:4px 16px 0; padding:7px 8px 7px 18px; background:#ffffff1c; border-radius:26px; font-size:1.08rem }
+  .deckbar>:nth-child(2) { margin-left:auto }
+  .deckbar label { font-size:.92rem } .deckbar select { background:#fffdf7; color:var(--ink); border:0; border-radius:16px; padding:5px 10px; max-width:100% }
+  .go { border:0; border-radius:18px; padding:7px 20px; font-weight:700; color:#fff; background:var(--go) } .go:hover { background:#336d3a } .go:disabled { opacity:.6; cursor:wait }
+  #slots { display:flex; flex-wrap:wrap; gap:10px 12px; padding:18px 20px 8px; min-height:116px } #slots img { width:92px; height:auto; filter:drop-shadow(3px 3px 0 #0007) }
+  .slot { width:88px; height:84px; margin:2px; border:2px solid #7a6871; border-radius:16px 16px 12px 12px; background:linear-gradient(#a08c96,#a08c96) center/30px 7px no-repeat,linear-gradient(#a08c96,#a08c96) center/7px 30px no-repeat,#463840 }
+  #nums { margin:0; padding:2px 20px 4px; min-height:1.6em; font-size:.93rem; color:#dccfc4 } #status { margin:0; padding:0 20px 14px; font-size:.9rem; color:#c5b6bc }
+  h2 { font-size:1.22rem; margin:30px 0 12px; display:flex; align-items:center; gap:12px } h2::after { content:""; flex:1; border-top:2px dotted #b9ab98 }
+  #others { display:grid; gap:7px }
+  .alt-deck { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:12px; align-items:center; text-align:left; border:0; background:var(--card); border-radius:12px 12px 16px 4px; padding:7px 14px; box-shadow:2px 2px 0 #c9bfae }
+  .alt-deck:hover { background:#fff6e2 } .alt-deck[aria-pressed=true] { box-shadow:0 0 0 2px var(--go),2px 4px 0 2px #c9bfae } .rank { font-weight:700; color:var(--mute); text-align:center }
+  .minis { display:flex; flex-wrap:wrap; gap:4px 8px } .mini { position:relative } .mini img { width:54px; display:block } .mini b { position:absolute; right:-4px; top:-2px; background:var(--dark); color:#fff; font-size:.78rem; line-height:1; padding:3px 5px; border-radius:9px }
+  .alt-odds { display:grid; grid-template-columns:repeat(2,auto); gap:2px 16px; font-size:.9rem; font-variant-numeric:tabular-nums } .alt-odds>span { display:grid; grid-template-columns:58px 46px; align-items:center; text-align:right } .alt-odds .stars { justify-self:end; font-size:.8rem }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(196px,1fr)); gap:14px }
+  .card { background:var(--card); border-radius:16px 16px 20px 6px; padding:12px 14px 14px; text-align:center; box-shadow:3px 4px 0 #b9ae9c; display:flex; flex-direction:column; align-items:center }
+  .card img { width:96px } .card strong { font-size:1.1rem; margin-top:2px } .card p { margin:3px 0 10px; font-size:.9rem; line-height:1.3; color:var(--mute) }
+  .bar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:end } .card .bar { justify-content:center; margin-top:auto; gap:8px }
+  label.f { display:grid; gap:2px; font-size:.84rem; color:var(--mute); min-width:0; max-width:100%; text-align:left }
+  .f input,.f select { background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:5px 8px; max-width:100%; font-size:1rem } .f input { width:104px } .card .f input { width:70px }
+  details { background:var(--card); border-radius:12px 12px 16px 4px; box-shadow:2px 2px 0 #c9bfae; margin-top:10px } summary { cursor:pointer; padding:11px 16px; font-weight:700; font-size:1.05rem } details>div { padding:2px 16px 16px }
+  .rules label { display:flex; gap:9px; padding:4px 0 } .rules input { accent-color:var(--go); width:17px; height:17px; flex:none; margin-top:3px }
+  .alt { margin-top:18px; border:2px solid #b9ab98; border-radius:20px; background:none; padding:7px 18px }
+  @media (max-width:1080px) { .top { grid-template-columns:1fr } main { grid-template-columns:254px minmax(0,1fr) } #picker { grid-template-columns:repeat(2,110px) } }
+  @media (max-width:760px) {
+    header>div { padding:10px 12px 0 } #tabs { gap:0; margin:0 -6px } #tabs button { padding:6px 5px 7px } main { display:flex; flex-direction:column; gap:0; padding:0 12px }
+    #picker { flex:none; display:flex; overflow:auto hidden; margin:0 -12px; padding:14px 12px 10px } #panel { flex:1; margin:0 -12px; padding:4px 12px 30px }
+    .info { padding:14px } #slots { padding:16px 12px 6px; gap:8px; justify-content:center } #slots img { width:76px } .slot { width:72px; height:69px }
+    .deckbar { margin:4px 10px 0; border-radius:18px } .deckbar>:nth-child(2) { margin-left:0 } #nums,#status { padding-inline:14px }
+    .alt-deck { grid-template-columns:18px minmax(0,1fr); padding:9px 10px } .alt-odds { grid-column:2 } .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px } .card { padding:10px 8px 12px }
+  }
+  @media (prefers-reduced-motion:reduce) { .tile { transition:none } }
+</style>
+</head>
+<body>
+<header><div><h1>Homestead Deck Optimizer</h1><nav id="tabs" aria-label="Building"></nav></div></header>
+<main>
+<nav id="picker" aria-label="Item"></nav>
+<div id="panel">
+  <section id="stage" aria-labelledby="name">
+    <h2 class="sr" id="name"></h2>
+    <div class="top">
+      <img id="scene" alt="">
+      <div class="info">
+        <div class="plaque"><b>Process Deck</b><div id="bonus"></div><div id="needs"></div></div>
+        <div><div class="cap">Chance of at least</div><div id="odds"></div></div>
+      </div>
+    </div>
+    <div class="deckbar"><b><span id="which">Best Deck</span> (<span id="count"></span>)</b>
+      <label>Rank by <select id="goal"></select></label><button class="go" id="go">Find best decks</button></div>
+    <div id="slots"></div>
+    <p id="nums"></p>
+    <p id="status" role="status"></p>
+  </section>
+  <h2>Top decks</h2>
+  <div id="others"></div>
+  <h2>Your process cards</h2>
+  <div class="cards" id="cards"></div>
+  <h2>Fine-tuning</h2>
+  <details><summary>Rules not confirmed yet</summary><div class="rules" id="rules"></div></details>
+  <details><summary>Item settings</summary><div class="bar" id="settings"></div></details>
+  <button class="alt" id="reset">Reset this item, its building's cards and the rules</button>
+</div>
+</main>
+<script src="items.js"></script><script src="engine.js"></script>
+<script>
+const $ = id => document.getElementById(id), KEY = 'afk-decks-v2';
+const copy = x => JSON.parse(JSON.stringify(x));
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+let saved = load(KEY);
+if (!saved) { // carry over card edits made before the Kitchen shared one card set
+  const old = load('afk-decks-v1'), first = old && Object.values(old.items || {})[0];
+  saved = { rules: old && old.rules, buildings: first ? { Kitchen: { cards: first.cards } } : {} };
+}
+const buildings = copy(BUILDINGS);
+for (const b of buildings) {
+  const s = (saved.buildings || {})[b.name] || {};
+  for (const c of b.cards) { const o = (s.cards || []).find(x => x.kind === c.kind); if (o) { c.max = o.max; Object.assign(c.v, o.v); } }
+  for (const i of b.items) { // blanks saved earlier must not hide details added to items.js since
+    const o = (s.items || {})[i.name] || {};
+    for (const k of ['deckSize', 'bonus', 'colors']) i[k] = o[k] ?? i[k];
+    i.stars = i.stars.map((v, n) => (o.stars || [])[n] ?? v);
+  }
+}
+const items = buildings.flatMap(b => b.items.map(i => ({ b, i })));
+let rules = { ...defaultRules(), ...saved.rules }, run = 0;
+let cur = 0, results = [], shown = 0;
+const cards = () => items[cur].b.cards;
+const item = () => items[cur].i;
+const art = (dir, name) => `art/${dir}/${name.toLowerCase().replace(/[^a-z]+/g, '-')}.webp`;
+const pic = (dir, name, alt = name) => el('img', { src: art(dir, name), alt, title: name, draggable: false });
+const starRow = n => { const s = el('span', { className: 'stars', role: 'img' }); s.setAttribute('aria-label', `${n} star${n > 1 ? 's' : ''}`); for (let i = 0; i < n; i++) s.append(el('i')); return s; };
+const missing = it => [['deckSize', 'deck size'], ['bonus', 'bonus']].filter(([k]) => it[k] == null).map(x => x[1]);
+const hasStars = it => it.stars.every(s => s != null);
+// Only fields the user changed are stored, so later additions to items.js still show up.
+const edits = (b, i) => {
+  const o = BUILDINGS.find(x => x.name === b.name).items.find(x => x.name === i.name);
+  return Object.fromEntries(Object.entries(i).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(o[k])));
+};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ rules, buildings: Object.fromEntries(buildings.map(b => [b.name, { cards: b.cards, items: Object.fromEntries(b.items.map(i => [i.name, edits(b, i)])) }])) })); } catch {} };
+const changed = () => { save(); run++; $('go').disabled = false; $('status').textContent = 'Settings changed. Click "Find best decks" to update.'; };
+function num(label, obj, key, min, max) {
+  const input = el('input', { type: 'number', value: obj[key], min, max });
+  input.onchange = () => {
+    const v = Number(input.value);
+    obj[key] = input.value === '' || !Number.isFinite(v) ? obj[key] : Math.min(max, Math.max(min, Math.round(v)));
+    input.value = obj[key]; changed(); drawTexts();
+  };
+  return el('label', { className: 'f' }, label, input);
+}
+const fill = (text, v) => text.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+function bonusPick(it) {
+  const pick = el('select');
+  if (!it.bonus) pick.append(el('option', { value: '', textContent: 'Not known yet' }));
+  for (const [k, b] of Object.entries(BONUSES)) pick.append(el('option', { value: k, textContent: fill(b.label, it.bonus && it.bonus.kind === k ? it.bonus.v : b.v) }));
+  pick.value = it.bonus ? it.bonus.kind : '';
+  pick.onchange = () => { it.bonus = { kind: pick.value, v: copy(BONUSES[pick.value].v) }; changed(); draw(); };
+  return el('label', { className: 'f' }, 'Bonus', pick);
+}
+function drawTexts() {
+  drawBonus();
+  document.querySelectorAll('.card p').forEach((p, i) => { const c = cards()[i]; p.textContent = fill(c.text, c.v); });
+}
+function drawBonus() {
+  const it = item(), b = it.bonus && BONUSES[it.bonus.kind];
+  $('bonus').textContent = !b ? 'Bonus not known yet.' : it.bonus.kind === 'none' ? 'No special bonus.' : fill(b.label, it.bonus.v) + '.';
+  $('needs').textContent = it.deckSize ? `Requires Process Card x${it.deckSize}.` : '';
+}
+function drawPicker() {
+  const { b } = items[cur];
+  document.body.dataset.building = b.name;
+  $('tabs').replaceChildren(...buildings.map(x => {
+    const t = el('button', { type: 'button', onclick: () => { if (x !== b) choose(items.findIndex(y => y.b === x)); } }, pic('title', x.name));
+    t.setAttribute('aria-pressed', x === b); return t;
+  }));
+  $('picker').replaceChildren(...items.map((x, n) => [x, n]).filter(([x]) => x.b === b).map(([x, n]) => {
+    const t = el('button', { type: 'button', className: 'tile', onclick: () => choose(n) }, pic('item', x.i.name, ''), el('span', { textContent: x.i.name }));
+    t.dataset.n = n; return t;
+  }));
+}
+function choose(n) {
+  const moved = !$('picker').childElementCount || items[n].b !== items[cur].b;
+  cur = n;
+  if (moved) drawPicker();
+  document.querySelectorAll('.tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.n == n));
+  const p = $('picker'), t = p.querySelector('[aria-pressed=true]'), pb = p.getBoundingClientRect(), tb = t.getBoundingClientRect();
+  if (tb.top < pb.top || tb.bottom > pb.bottom) p.scrollTop += tb.top - pb.top - 60;
+  if (tb.left < pb.left || tb.right > pb.right) p.scrollLeft += tb.left - pb.left - 60;
+  try { history.replaceState(null, '', '#' + encodeURIComponent(item().name)); } catch {}
+  $('scene').src = art('scene', item().name); $('scene').alt = item().name; $('name').textContent = item().name;
+  $('panel').scrollTop = 0;
+  draw(); find();
+}
+function emptyDeck() {
+  results = [];
+  $('slots').replaceChildren(...Array.from({ length: item().deckSize || 0 }, () => el('span', { className: 'slot' })));
+  $('count').textContent = `0/${item().deckSize || '?'}`;
+  $('odds').replaceChildren(...item().stars.map((_, i) => oddsLine(i, null))); $('nums').textContent = '';
+  $('others').replaceChildren();
+}
+const pct = x => (x * 100 > 99.95 || x === 0 ? Math.round(x * 100) : (x * 100).toFixed(1)) + '%';
+function oddsLine(i, p) {
+  const bar = el('span', { className: 'bar-bg' }, el('span', { className: 'bar-fg' }));
+  bar.firstChild.style.width = (p || 0) * 100 + '%';
+  return el('div', { className: 'odd' }, starRow(i + 1), bar, el('b', { textContent: p == null ? '–' : pct(p) }));
+}
+// Puts one of the found decks on the table.
+function show(n) {
+  shown = n;
+  const r = results[n], cs = cards(), num = x => Math.round(x).toLocaleString('en-US');
+  $('slots').replaceChildren(...r.counts.flatMap((c, i) => Array.from({ length: c }, () => pic('card', cs[i].name))));
+  $('which').textContent = n ? `Deck no. ${n + 1}` : 'Best Deck';
+  const size = r.counts.reduce((a, b) => a + b); $('count').textContent = `${size}/${size}`;
+  $('odds').replaceChildren(...r.atLeast.map((p, i) => oddsLine(i, p)));
+  $('nums').textContent = `Quality: ${num(r.mean)} on average, usually ${num(r.low)} to ${num(r.high)}.` + (r.atLeast.length ? ` ${r.avgStars.toFixed(2)} stars on average.` : '');
+  document.querySelectorAll('.alt-deck').forEach((d, i) => d.setAttribute('aria-pressed', i === n));
+}
+function draw() {
+  const it = item();
+  $('cards').replaceChildren(...cards().map(c => el('div', { className: 'card' }, pic('card', c.name, ''), el('strong', { textContent: c.name }), el('p'),
+    el('div', { className: 'bar' }, num('copies', c, 'max', 0, 12), ...Object.keys(c.v).map(k => num(k, c.v, k, 0, 9999))))));
+  drawTexts();
+  $('settings').replaceChildren(num('Deck size', it, 'deckSize', 1, 12), bonusPick(it), ...(it.bonus ? Object.keys(it.bonus.v).map(k => num('Bonus: ' + k, it.bonus.v, k, 0, 9999)) : []), num('Colors multiplied', it, 'colors', 1, 5),
+    ...it.stars.map((_, i) => num(`${i + 1}★ from`, it.stars, i, 1, 1e9)));
+  $('rules').replaceChildren(...Object.entries(RULES).filter(([, r]) => !r.in || r.in === items[cur].b.name).map(([k, r]) => {
+    const box = el('input', { type: 'checkbox', checked: rules[k] });
+    box.onchange = () => { rules[k] = box.checked; changed(); };
+    return el('label', {}, box, ' ' + r.label);
+  }));
+}
+const pause = () => new Promise(r => setTimeout(r));
+async function find() {
+  const id = ++run, it = { ...copy(item()), cards: copy(cards()) }, rs = { ...rules }, g = $('goal').value, starred = hasStars(it);
+  const goal = !starred ? 'mean' : isNaN(g) ? g : Math.min(Number(g), it.stars.length - 1), need = missing(it);
+  if (!starred) it.stars = [];
+  const guessed = it.colors == null;
+  if (guessed) it.colors = 2;
+  if (need.length) {
+    emptyDeck(); $('go').disabled = false;
+    $('status').textContent = `Fill in this item's ${need.join(', ')} under Item settings, then click "Find best decks".`;
+    return;
+  }
+  $('go').disabled = true; emptyDeck();
+  const pass = async (decks, runs, label) => {
+    const res = []; let t = performance.now();
+    for (const d of decks) {
+      res.push(simulate(it, d, rs, runs));
+      if (performance.now() - t > 40) { $('status').textContent = `${label} ${res.length} / ${decks.length}`; await pause(); t = performance.now(); if (id !== run) return null; }
+    }
+    return res.sort(byGoal(goal));
+  };
+  const decks = allDecks(it);
+  if (!decks.length) { $('status').textContent = 'Not enough card copies to fill the deck.'; $('go').disabled = false; return; }
+  let top = decks.map(counts => ({ counts }));
+  for (const [n, p] of PASSES.entries()) {
+    top = await pass(top.map(r => r.counts), p.runs, n ? 'Refining the best' : 'Testing decks');
+    if (!top) return;
+    top = top.slice(0, p.keep);
+  }
+  results = top;
+  $('others').replaceChildren(...top.map((r, n) => el('button', { type: 'button', className: 'alt-deck', onclick: () => { show(n); $('stage').scrollIntoView({ block: 'nearest' }); } },
+    el('span', { className: 'rank', textContent: n + 1 }),
+    el('span', { className: 'minis' }, ...r.counts.map((c, i) => c ? el('span', { className: 'mini' }, pic('card', it.cards[i].name), ...(c > 1 ? [el('b', { textContent: '×' + c })] : [])) : '').filter(Boolean)),
+    el('span', { className: 'alt-odds' }, ...r.atLeast.map((p, i) => el('span', {}, starRow(i + 1), pct(p)))))));
+  show(0);
+  $('status').textContent = `Tested all ${decks.length.toLocaleString('en-US')} possible decks, the best ones 40,000 times each.` + (starred ? '' : ' Ranked by average quality until you fill in the star levels.') + (guessed ? ' Assumes two colors are multiplied; the best deck may change once the star chart is known.' : '');
+  $('go').disabled = false;
+}
+[['stars', 'Average stars'], ['mean', 'Average quality'], ...[0, 1, 2, 3].map(i => [i, `Chance of ${i + 1}★ or more`])].forEach(([v, t]) => $('goal').append(el('option', { value: v, textContent: t })));
+$('goal').onchange = find; $('go').onclick = find;
+$('reset').onclick = () => {
+  const { b, i } = items[cur], original = copy(BUILDINGS.find(x => x.name === b.name));
+  b.cards = original.cards; Object.assign(i, original.items.find(x => x.name === i.name));
+  rules = defaultRules(); save(); draw(); find();
+};
+const start = decodeURIComponent(location.hash.slice(1));
+choose(Math.max(0, items.findIndex(x => x.i.name === start)));
+</script></body></html>

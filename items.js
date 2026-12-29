@@ -3,17 +3,18 @@
 // colors = how many colors the quality formula multiplies, stars = minimum quality for each star (some dishes stop at 3).
 // null means "not known yet".
 // level = the level these numbers belong to; next = higher levels with what unlocks them ([] = already at max, missing = not known).
+// gain = average stars that level adds, summed over the building's items (simulated with the levels below); used to order the level up plan.
 const none = { kind: 'none', v: {} };
 const dish = (name, deckSize = null, bonus = null, colors = null, stars = [null, null, null, null]) => ({ name, deckSize, bonus, colors, stars });
 const BUILDINGS = [{
   name: 'Kitchen',
   cards: [
-    { kind: 'heat', name: 'Heat Control', level: 4, max: 4, text: '+{points} to random color, {chance}% chance to retrigger', v: { points: 8, chance: 50 }, next: [{ level: 5, v: { points: 10, chance: 50 }, need: { item: 'Pinkroot Stew', stars: 3, count: 15 } }] },
-    { kind: 'cut', name: 'Cut', level: 8, max: 4, text: '+{min} to {max} to random color, {extra} extra trigger(s) per previous Cut in the current Cut streak', v: { min: 13, max: 18, extra: 1 }, next: [{ level: 9, v: { min: 13, max: 18, extra: 2 }, need: { item: 'Frost Dagger', stars: 4, count: 10 } }] },
+    { kind: 'heat', name: 'Heat Control', level: 4, max: 4, text: '+{points} to random color, {chance}% chance to retrigger', v: { points: 8, chance: 50 }, next: [{ level: 5, v: { points: 10, chance: 50 }, gain: 0.01, need: { item: 'Pinkroot Stew', stars: 3, count: 15 } }] },
+    { kind: 'cut', name: 'Cut', level: 8, max: 4, text: '+{min} to {max} to random color, {extra} extra trigger(s) per previous Cut in the current Cut streak', v: { min: 13, max: 18, extra: 1 }, next: [{ level: 9, v: { min: 13, max: 18, extra: 2 }, gain: 16.5, need: { item: 'Frost Dagger', stars: 4, count: 10 } }] },
     { kind: 'season', name: 'Season', level: 1, max: 1, text: 'x{mult} to random color', v: { mult: 2 }, next: [] },
-    { kind: 'slow', name: 'Slow Cook', level: 3, max: 2, text: '+{points} to all colors when Heat Control triggers', v: { points: 4 }, next: [{ level: 4, v: { points: 5 }, need: { item: 'Thermo Chest', stars: 4, count: 10 } }] },
-    { kind: 'ferment', name: 'Ferment', level: 2, max: 2, text: 'Future Heat Control effects retrigger at least {times} times', v: { times: 2 }, next: [{ level: 3, v: { times: 3 }, need: { item: 'Stone Jar', stars: 4, count: 10 } }] },
-    { kind: 'bake', name: 'Bake', level: 1, max: 1, text: 'Evens out the colors at end of production', v: {}, next: [{ level: 2, text: '+{points} to random color. Evens out the colors at end of production', v: { points: 10 }, need: { item: 'Healthy Candied Skewer', stars: 4, count: 10 } }] },
+    { kind: 'slow', name: 'Slow Cook', level: 3, max: 2, text: '+{points} to all colors when Heat Control triggers', v: { points: 4 }, next: [{ level: 4, v: { points: 5 }, gain: 0.01, need: { item: 'Thermo Chest', stars: 4, count: 10 } }] },
+    { kind: 'ferment', name: 'Ferment', level: 2, max: 2, text: 'Future Heat Control effects retrigger at least {times} times', v: { times: 2 }, next: [{ level: 3, v: { times: 3 }, gain: 0.2, need: { item: 'Stone Jar', stars: 4, count: 10 } }] },
+    { kind: 'bake', name: 'Bake', level: 1, max: 1, text: 'Evens out the colors at end of production', v: {}, next: [{ level: 2, text: '+{points} to random color. Evens out the colors at end of production', v: { points: 10 }, gain: 0.5, need: { item: 'Healthy Candied Skewer', stars: 4, count: 10 } }] },
     { kind: 'banquet', name: 'Banquet', level: 1, max: 1, text: 'Counts as flipping the last card', v: {}, next: [] },
     { kind: 'exact', name: 'Exact Cook', level: 2, max: 1, text: 'x{mult} to random color at end if the same card was flipped {row} times in a row', v: { mult: 2, row: 2 }, next: [] },
   ],
@@ -47,14 +48,14 @@ const BUILDINGS = [{
 }, {
   name: 'Forge',
   cards: [
-    { kind: 'expert', name: 'Forge Expert', level: 4, max: 4, text: 'Artisan. +{points} to random color. +{bonus} to subsequent Forge Expert cards', v: { points: 5, bonus: 4 }, next: [{ level: 5, v: { points: 5, bonus: 5 }, need: { item: 'Firefang Sword', stars: 4, count: 10 } }] },
-    { kind: 'forge', name: 'Forge', level: 4, max: 3, text: 'Artisan. +{points} to random color', v: { points: 5 }, next: [{ level: 5, v: { points: 10 }, need: { item: 'Fireward Ring', stars: 4, count: 10 } }] },
+    { kind: 'expert', name: 'Forge Expert', level: 4, max: 4, text: 'Artisan. +{points} to random color. +{bonus} to subsequent Forge Expert cards', v: { points: 5, bonus: 4 }, next: [{ level: 5, v: { points: 5, bonus: 5 }, gain: 0.05, need: { item: 'Firefang Sword', stars: 4, count: 10 } }] },
+    { kind: 'forge', name: 'Forge', level: 4, max: 3, text: 'Artisan. +{points} to random color', v: { points: 5 }, next: [{ level: 5, v: { points: 10 }, gain: 0.01, need: { item: 'Fireward Ring', stars: 4, count: 10 } }] },
     { kind: 'season', name: 'Ignite', level: 1, max: 1, text: 'x{mult} to random color', v: { mult: 2 }, next: [] },
-    { kind: 'heatUp', name: 'Heat Up', level: 2, max: 2, text: '+{points} to future Artisan cards', v: { points: 6 }, next: [{ level: 3, v: { points: 10 }, need: { item: 'Flameguard Plate', stars: 3, count: 15 } }] },
-    { kind: 'charge', name: 'Charge', level: 3, max: 2, text: 'Future Artisan cards affect all colors', v: {}, next: [{ level: 4, text: '+{points} to random color. Future Artisan cards affect all colors', v: { points: 5 }, need: { item: 'Mithril Mortar', stars: 4, count: 10 } }] },
-    { kind: 'multi', name: 'Multi-Forge', level: 1, max: 2, text: 'Next Artisan card triggers {times} extra times', v: { times: 2 }, next: [{ level: 2, v: { times: 3 }, need: { item: 'Cool Candied Skewer', stars: 4, count: 10 } }] },
-    { kind: 'reforge', name: 'Reforge', level: 2, max: 2, text: '+{points} to all colors when an Artisan card triggers', v: { points: 10 }, next: [{ level: 3, v: { points: 15 }, need: { item: 'Coldseal Gel', stars: 4, count: 10 } }] },
-    { kind: 'sharpen', name: 'Sharpening', level: 1, max: 1, text: '+{points} to random color for each following unseen card', v: { points: 10 }, next: [{ level: 2, v: { points: 12 }, need: { item: 'Earth Antidote', stars: 4, count: 10 } }] },
+    { kind: 'heatUp', name: 'Heat Up', level: 2, max: 2, text: '+{points} to future Artisan cards', v: { points: 6 }, next: [{ level: 3, v: { points: 10 }, gain: 0.12, need: { item: 'Flameguard Plate', stars: 3, count: 15 } }] },
+    { kind: 'charge', name: 'Charge', level: 3, max: 2, text: 'Future Artisan cards affect all colors', v: {}, next: [{ level: 4, text: '+{points} to random color. Future Artisan cards affect all colors', v: { points: 5 }, gain: 0.9, need: { item: 'Mithril Mortar', stars: 4, count: 10 } }] },
+    { kind: 'multi', name: 'Multi-Forge', level: 1, max: 2, text: 'Next Artisan card triggers {times} extra times', v: { times: 2 }, next: [{ level: 2, v: { times: 3 }, gain: 1.6, need: { item: 'Cool Candied Skewer', stars: 4, count: 10 } }] },
+    { kind: 'reforge', name: 'Reforge', level: 2, max: 2, text: '+{points} to all colors when an Artisan card triggers', v: { points: 10 }, next: [{ level: 3, v: { points: 15 }, gain: 4.6, need: { item: 'Coldseal Gel', stars: 4, count: 10 } }] },
+    { kind: 'sharpen', name: 'Sharpening', level: 1, max: 1, text: '+{points} to random color for each following unseen card', v: { points: 10 }, next: [{ level: 2, v: { points: 12 }, gain: 0.02, need: { item: 'Earth Antidote', stars: 4, count: 10 } }] },
     { kind: 'soulbind', name: 'Soulbind', level: 2, max: 2, text: '+{points} to random color. Triggers all previous card enhancing effects', v: { points: 5 }, next: [] },
     { kind: 'pyro', name: 'Pyroburst', level: 2, max: 3, text: 'Artisan. +{points} to random color; triggers {times} extra times if at least {effects} effects applied to this card', v: { points: 18, times: 2, effects: 2 }, next: [] },
   ],
@@ -87,14 +88,14 @@ const BUILDINGS = [{
 }, {
   name: 'Alchemy Workshop',
   cards: [
-    { kind: 'ingredients', name: 'Ingredients', level: 4, max: 4, text: '+{points} to highest color, -{cost} to lowest color', v: { points: 15, cost: 3 }, next: [{ level: 5, v: { points: 20, cost: 4 }, need: { item: 'Fireproof Helm', stars: 4, count: 10 } }] },
-    { kind: 'grind', name: 'Grind', level: 2, max: 4, text: '+{points} to lowest color', v: { points: 4 }, next: [{ level: 3, text: '+{points} to lowest color, -{cost} to highest color', v: { points: 6, cost: 2 }, need: { item: 'Salted Raisin', stars: 1, count: 15 } }] },
+    { kind: 'ingredients', name: 'Ingredients', level: 4, max: 4, text: '+{points} to highest color, -{cost} to lowest color', v: { points: 15, cost: 3 }, next: [{ level: 5, v: { points: 20, cost: 4 }, gain: 0.03, need: { item: 'Fireproof Helm', stars: 4, count: 10 } }] },
+    { kind: 'grind', name: 'Grind', level: 2, max: 4, text: '+{points} to lowest color', v: { points: 4 }, next: [{ level: 3, text: '+{points} to lowest color, -{cost} to highest color', v: { points: 6, cost: 2 }, gain: 0.07, need: { item: 'Salted Raisin', stars: 1, count: 15 } }] },
     { kind: 'distill', name: 'Distill', level: 1, max: 1, text: 'x{mult} to highest color', v: { mult: 2 }, next: [] },
     { kind: 'crystallize', name: 'Crystallize', level: 1, max: 1, text: 'x{mult} to lowest color', v: { mult: 2 }, next: [] },
     { kind: 'overload', name: 'Overload', level: 3, max: 2, text: '+{points} to highest color. -{cost} to all colors per future card effect triggered', v: { points: 100, cost: 3 }, next: [] },
-    { kind: 'enchant', name: 'Enchant', level: 2, max: 2, text: '+{points} to lowest color. -{cost} to all colors per future card effect triggered', v: { points: 20, cost: 1 }, next: [{ level: 3, v: { points: 30, cost: 1 }, need: { item: 'Pinkroot Stew', stars: 3, count: 15 } }] },
-    { kind: 'fuse', name: 'Fuse', level: 1, max: 1, text: '+{points} to all colors if the final point gap is less than {gap}', v: { points: 5, gap: 10 }, next: [{ level: 2, v: { points: 10, gap: 20 }, need: { item: 'Odd Sweet', stars: 4, count: 10 } }] },
-    { kind: 'reversal', name: 'Reversal', level: 1, max: 1, text: 'Prevents lowest color decrease, adds that value to highest color', v: {}, next: [{ level: 2, text: 'Prevents lowest color decrease, adds x{mult} of that value to highest color', v: { mult: 2 }, need: { item: 'Armored Helmet', stars: 4, count: 10 } }] },
+    { kind: 'enchant', name: 'Enchant', level: 2, max: 2, text: '+{points} to lowest color. -{cost} to all colors per future card effect triggered', v: { points: 20, cost: 1 }, next: [{ level: 3, v: { points: 30, cost: 1 }, gain: 9.7, need: { item: 'Pinkroot Stew', stars: 3, count: 15 } }] },
+    { kind: 'fuse', name: 'Fuse', level: 1, max: 1, text: '+{points} to all colors if the final point gap is less than {gap}', v: { points: 5, gap: 10 }, next: [{ level: 2, v: { points: 10, gap: 20 }, gain: 0.01, need: { item: 'Odd Sweet', stars: 4, count: 10 } }] },
+    { kind: 'reversal', name: 'Reversal', level: 1, max: 1, text: 'Prevents lowest color decrease, adds that value to highest color', v: {}, next: [{ level: 2, text: 'Prevents lowest color decrease, adds x{mult} of that value to highest color', v: { mult: 2 }, gain: 1.1, need: { item: 'Armored Helmet', stars: 4, count: 10 } }] },
     { kind: 'conflux', name: 'Conflux', level: 1, max: 2, text: 'Adds {percent}% of the lowest color value to highest color', v: { percent: 50 }, next: [] },
     { kind: 'harmonia', name: 'Harmonia', level: 1, max: 1, text: 'Future all-color deductions only affect highest color', v: {}, next: [] },
     { kind: 'overcharge', name: 'Overcharge', level: 2, max: 2, text: 'Prevents additions to lowest color from the next {cards} cards. Instead, adds x{mult} their value to highest color', v: { cards: 3, mult: 4 }, next: [] },

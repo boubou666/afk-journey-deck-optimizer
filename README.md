@@ -7,6 +7,7 @@ Finds the best process card deck for every item in the Kitchen, Forge and Alchem
 It simulates every possible deck thousands of times, because cards are flipped in random order, and shows your chance of reaching each star level.
 
 - Pick a building, then an item, to see its best deck.
+- Open the "Level up" tab to see which recipes to craft, and in what order, to unlock your remaining card levels.
 - Set your own card levels and copies under "Your process cards". They are saved in your browser only.
 - A few card texts are ambiguous. Those rules are switches under "Fine-tuning", and the odds have not been checked against real crafts yet.
 

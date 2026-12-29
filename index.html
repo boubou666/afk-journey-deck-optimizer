@@ -78,6 +78,19 @@
   .f select { border-radius:16px; padding:6px 14px; align-items:center } .f select::picker(select) { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:5px; box-shadow:2px 5px 14px #0004 }
   .f option { border-radius:8px; padding:6px 10px } .f option:hover, .f option:focus { background:#fff0d2 } .f option:checked { background:var(--go); color:#fff }
   .alt { margin-top:18px; border:2px solid #b9ab98; border-radius:20px; background:none; padding:7px 18px }
+  #tabs .lvtab { flex:none; align-self:end; padding:7px 10px 8px } .lvtab span { display:block; padding:3px 16px 5px; border:3px solid #54434a; border-radius:12px; background:#2f262b; color:#fff; font-size:1.25rem; line-height:1.3; font-style:italic; font-weight:700; opacity:.62; white-space:nowrap }
+  .lvtab span::first-letter { font-size:1.35em; color:var(--gold) } .lvtab:hover span,.lvtab[aria-pressed=true] span { opacity:1 }
+  .planning { --a:#2f6b35; --a2:#8cc06a } .planning #picker,.planning #panel { display:none } #plan { display:none; grid-column:1/-1; min-height:0; overflow:hidden auto; scrollbar-width:thin; scrollbar-color:#b9ab98 #0000; padding:6px 10px 40px 4px } .planning #plan { display:block }
+  #plan p { margin:0 0 14px; max-width:75ch } #plan .small { font-size:.9rem; color:var(--mute) }
+  #steps,#stuck { display:grid; gap:12px }
+  .step { display:grid; grid-template-columns:34px 88px minmax(0,1.5fr) minmax(0,1fr) auto; gap:8px 16px; align-items:center; background:var(--card); border-radius:16px 16px 20px 6px; box-shadow:3px 4px 0 #b9ae9c; padding:12px 16px }
+  .step>.no { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--go); color:#fff; font-weight:700 } .far>.no { background:#9a8d86 }
+  .step .art { border:0; padding:0; background:none; border-radius:12px; overflow:hidden; width:88px } .step .art img { width:88px; display:block } .step .art:hover { box-shadow:0 0 0 3px var(--gold) }
+  .step h3 { margin:0; font-size:1.1rem; line-height:1.25 } .step .how { margin:2px 0 7px; font-size:.93rem; color:var(--mute) } .step .how b { color:var(--ink) }
+  .unl { display:grid; gap:6px } .unl>div { display:flex; gap:10px; align-items:center; font-size:.93rem; line-height:1.25 } .unl img { width:46px } .unl small { display:block; color:var(--mute); font-size:.85rem }
+  .act { display:grid; gap:8px; justify-items:end } .act .made { display:flex; align-items:center; gap:7px; font-size:.9rem; color:var(--mute) } .act input { width:56px; text-align:center; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); padding:4px }
+  #mylevels { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:8px } #mylevels>div { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:12px; padding:6px 12px; box-shadow:2px 2px 0 #c9bfae } #mylevels img { width:42px } #mylevels .lv { margin:0 0 0 auto }
+  @media (max-width:1080px) { .step { grid-template-columns:34px 88px minmax(0,1fr) auto } .step .unl { grid-column:3; grid-row:2 } .step .act { grid-column:4; grid-row:1/3 } }
   @media (max-width:1080px) { .top { grid-template-columns:1fr } main { grid-template-columns:254px minmax(0,1fr) } #picker { grid-template-columns:repeat(2,110px) } }
   @media (max-width:760px) {
     header>div { padding:10px 12px 0 } #tabs { gap:0; margin:0 -6px } #tabs button { padding:6px 5px 7px } main { display:flex; flex-direction:column; gap:0; padding:0 12px }
@@ -85,6 +98,11 @@
     .info { padding:14px } #slots { padding:16px 12px 6px; gap:8px; justify-content:center } #slots img { width:76px } .slot { width:72px; height:69px }
     .deckbar { margin:4px 10px 0; border-radius:18px } .deckbar>:nth-child(2) { margin-left:0 } #nums,#status { padding-inline:14px }
     .alt-deck { grid-template-columns:18px minmax(0,1fr); padding:9px 10px } .alt-odds { grid-column:2 } .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px } .card { padding:10px 8px 12px }
+  }
+  @media (max-width:760px) {
+    #tabs .lvtab { padding:6px 4px 7px } .lvtab span { font-size:.82rem; padding:2px 7px 3px; border-width:2px; border-radius:8px } #plan { flex:1; margin:0 -12px; padding:0 12px 30px }
+    .step { grid-template-columns:64px minmax(0,1fr); padding:12px } .step>.no { position:absolute; width:26px; height:26px; margin:-6px 0 0 -6px; align-self:start; z-index:1; font-size:.9rem } .step { position:relative } .step .art,.step .art img { width:64px } .step .art { align-self:start }
+    .step .unl,.step .act { grid-column:2; grid-row:auto } .step .act { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center }
   }
   @media (prefers-reduced-motion:reduce) { .tile { transition:none } }
 </style>
@@ -119,10 +137,19 @@
   <details><summary>Item settings</summary><div class="bar" id="settings"></div></details>
   <button class="alt" id="reset">Reset this item, its building's cards and the rules</button>
 </div>
+<div id="plan">
+  <h2>Level up plan</h2>
+  <p>Which recipes to craft to unlock your remaining card levels, best value first. Fill in what you have already made, and press Done once a card is upgraded.</p>
+  <p class="small" id="planinfo" role="status"></p>
+  <div id="steps"></div>
+  <div id="farbox"><h2>Out of reach for now</h2><p class="small">Even the best deck almost never gets there, with every other upgrade unlocked.</p><div id="stuck"></div></div>
+  <h2>Your card levels</h2>
+  <div id="mylevels"></div>
+</div>
 </main>
-<script src="items.js"></script><script src="engine.js"></script>
+<script src="items.js?v=2"></script><script src="engine.js?v=2"></script>
 <script>
-const $ = id => document.getElementById(id), KEY = 'afk-decks-v2';
+const $ = id => document.getElementById(id), KEY = 'afk-decks-v2', ENGINE = 'engine.js?v=2';
 const copy = x => JSON.parse(JSON.stringify(x));
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -144,6 +171,7 @@ for (const b of buildings) {
 }
 const items = buildings.flatMap(b => b.items.map(i => ({ b, i })));
 let rules = { ...defaultRules(), ...saved.rules }, run = 0;
+const made = { ...saved.made }; // crafts already done towards an unlock, by 'item|stars'
 let cur = 0, results = [], shown = 0;
 const cards = () => items[cur].b.cards;
 const item = () => items[cur].i;
@@ -157,7 +185,7 @@ const edits = (b, i) => {
   const o = BUILDINGS.find(x => x.name === b.name).items.find(x => x.name === i.name);
   return Object.fromEntries(Object.entries(i).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(o[k])));
 };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ rules, buildings: Object.fromEntries(buildings.map(b => [b.name, { cards: b.cards, items: Object.fromEntries(b.items.map(i => [i.name, edits(b, i)])) }])) })); } catch {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ rules, made, buildings: Object.fromEntries(buildings.map(b => [b.name, { cards: b.cards, items: Object.fromEntries(b.items.map(i => [i.name, edits(b, i)])) }])) })); } catch {} };
 const changed = () => { save(); run++; $('go').disabled = false; $('status').textContent = 'Settings changed. Click "Find best decks" to update.'; };
 function num(label, obj, key, min, max) {
   const input = el('input', { type: 'number', value: obj[key], min, max });
@@ -201,21 +229,22 @@ function drawBonus() {
   $('bonus').textContent = !b ? 'Bonus not known yet.' : it.bonus.kind === 'none' ? 'No special bonus.' : fill(b.label, it.bonus.v) + '.';
   $('needs').textContent = it.deckSize ? `Requires Process Card x${it.deckSize}.` : '';
 }
+let planning = false;
 function drawPicker() {
   const { b } = items[cur];
   document.body.dataset.building = b.name;
   $('tabs').replaceChildren(...buildings.map(x => {
-    const t = el('button', { type: 'button', onclick: () => { if (x !== b) choose(items.findIndex(y => y.b === x)); } }, pic('title', x.name));
-    t.setAttribute('aria-pressed', x === b); return t;
-  }));
+    const t = el('button', { type: 'button', onclick: () => { if (x !== b || planning) choose(x === b ? cur : items.findIndex(y => y.b === x)); } }, pic('title', x.name));
+    t.setAttribute('aria-pressed', x === b && !planning); return t;
+  }), planTab());
   $('picker').replaceChildren(...items.map((x, n) => [x, n]).filter(([x]) => x.b === b).map(([x, n]) => {
     const t = el('button', { type: 'button', className: 'tile', onclick: () => choose(n) }, pic('item', x.i.name, ''), el('span', { textContent: x.i.name }));
     t.dataset.n = n; return t;
   }));
 }
 function choose(n) {
-  const moved = !$('picker').childElementCount || items[n].b !== items[cur].b;
-  cur = n;
+  const moved = planning || !$('picker').childElementCount || items[n].b !== items[cur].b;
+  cur = n; planning = false; planRun++; document.body.classList.remove('planning');
   if (moved) drawPicker();
   document.querySelectorAll('.tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.n == n));
   const p = $('picker'), t = p.querySelector('[aria-pressed=true]'), pb = p.getBoundingClientRect(), tb = t.getBoundingClientRect();
@@ -263,6 +292,87 @@ function draw() {
     box.onchange = () => { rules[k] = box.checked; changed(); };
     return el('label', {}, box, ' ' + r.label);
   }));
+}
+// The Level up tab.
+let planRun = 0;
+const oddsSeen = {};
+const planTab = () => { const t = el('button', { type: 'button', className: 'lvtab', onclick: openPlan }, el('span', { textContent: 'Level up' })); t.setAttribute('aria-pressed', planning); return t; };
+function openPlan() {
+  planning = true; run++; document.body.classList.add('planning'); drawPicker();
+  try { history.replaceState(null, '', '#level-up'); } catch {}
+  $('plan').scrollTop = 0; $('steps').replaceChildren(); drawPlan();
+}
+// Searches run in background workers. Opened straight from a file, browsers refuse those, so the page does them itself.
+const pool = { idle: [], queue: [], size: 0, off: false };
+function pump() {
+  while (pool.queue.length) {
+    let w = pool.idle.pop();
+    if (!w && !pool.off && pool.size < Math.max(1, Math.min(12, (navigator.hardwareConcurrency || 4) - 1))) try { w = new Worker(ENGINE); pool.size++; } catch { pool.off = true; }
+    if (!w && !pool.off) return;
+    const job = pool.queue.shift();
+    if (!w) { slowly(job).then(job.done); continue; }
+    w.onmessage = e => { pool.idle.push(w); job.done(e.data); pump(); };
+    w.onerror = e => { e.preventDefault(); pool.off = true; w.terminate(); slowly(job).then(job.done); pump(); };
+    w.postMessage(job.args);
+  }
+}
+let turn = Promise.resolve();
+const slowly = job => turn = turn.then(async () => {
+  const search = bestDeck(...job.args); let t = performance.now(), s;
+  while (!(s = search.next()).done) if (performance.now() - t > 40) { await pause(); t = performance.now(); if (job.id !== planRun) return null; }
+  return s.value;
+});
+// Best chance to reach a star level, remembered for the same cards and settings.
+function bestOdds(item, cs, goal, id) {
+  if (id !== planRun) return Promise.resolve(null);
+  if (!hasStars(item) || missing(item).length) return Promise.resolve({ p: 0, counts: [] });
+  const key = JSON.stringify([item, goal, cs.map(c => [c.max, c.v]), rules]);
+  return oddsSeen[key] ??= new Promise(done => {
+    pool.queue.push({ id, args: [{ ...copy(item), colors: item.colors ?? 2, cards: cs.map(({ kind, name, max, v }) => ({ kind, name, max, v: { ...v } })) }, { ...rules }, goal], done: r => { if (!r) delete oddsSeen[key]; done(r); } });
+    pump();
+  });
+}
+const minis = (counts, cs) => el('span', { className: 'minis' }, ...counts.map((c, i) => c ? el('span', { className: 'mini' }, pic('card', cs[i].name), ...(c > 1 ? [el('b', { textContent: '×' + c })] : [])) : '').filter(Boolean));
+const setCard = (u, level) => { const b = buildings.find(x => x.name === u.building), c = b.cards.find(x => x.name === u.name); setLevel(c, baseCard(b, c), level); };
+function stepRow(g, n, far) {
+  const cs = buildings.find(b => b.items.includes(g.item)).cards, go = () => { rankBy = g.stars - 1; choose(items.findIndex(x => x.i === g.item)); };
+  const input = el('input', { type: 'number', min: 0, max: g.count, value: made[g.key] || 0, ariaLabel: `${g.item.name} already made` });
+  input.onchange = () => { made[g.key] = Math.min(g.count, Math.max(0, Math.round(Number(input.value)) || 0)); save(); drawPlan(); };
+  const how = el('div', { className: 'how' });
+  if (!g.left) how.append('You have made enough. Upgrade the card in the game.');
+  else if (far) how.append(`Best chance ${pct(g.p)}`);
+  else how.append(el('b', { textContent: pct(g.p) }), ' chance per craft, ', el('b', { textContent: `about ${Math.ceil(g.crafts)} craft${Math.ceil(g.crafts) > 1 ? 's' : ''}` }));
+  const row = el('div', { className: 'step' + (far ? ' far' : '') }, el('span', { className: 'no', textContent: n }),
+    el('button', { type: 'button', className: 'art', title: 'Open this recipe', onclick: go }, pic('item', g.item.name)),
+    el('div', {}, el('h3', { textContent: `${g.left || g.count}× ${g.item.name}, ${g.stars}★${g.stars < 4 ? ' or more' : ''}` }), how, ...(far ? [] : [minis(g.counts, cs)])),
+    el('div', { className: 'unl' }, ...g.unlocks.map(u => el('div', {}, pic('card', u.name, ''), el('span', {}, el('b', { textContent: `${u.name} Lvl ${u.to}` }), el('small', { textContent: u.gain >= 0.1 ? `+${u.gain} stars across all recipes` : 'Hardly any stars gained' }))))),
+    el('div', { className: 'act' }, el('label', { className: 'made' }, 'Made', input, `/ ${g.count}`),
+      el('button', { type: 'button', className: 'go', textContent: 'Done', onclick: () => { for (const u of g.unlocks) setCard(u, u.to); delete made[g.key]; save(); drawPlan(); } })));
+  return row;
+}
+function drawLevels() {
+  $('mylevels').replaceChildren(...buildings.flatMap(b => b.cards.filter(c => (c.next || []).length).map(c => {
+    const base = baseCard(b, c);
+    return el('div', {}, pic('card', c.name, ''), el('b', { textContent: c.name }), el('span', { className: 'lv' }, ...[base, ...base.next].map(n => {
+      const t = el('button', { type: 'button', textContent: 'Lvl ' + n.level, onclick: () => { setLevel(c, base, n.level); save(); drawPlan(); } });
+      t.setAttribute('aria-pressed', c.level === n.level); return t;
+    })));
+  })));
+}
+async function drawPlan() {
+  for (const job of pool.queue.splice(0)) job.done(null);
+  const id = ++planRun, info = t => { $('planinfo').textContent = t; };
+  drawLevels(); $('farbox').hidden = true; info('Working out the best order…');
+  const render = steps => $('steps').replaceChildren(...steps.map((g, i) => stepRow(g, i + 1)));
+  const plan = await levelPlan(buildings, made, (item, cs, goal) => bestOdds(item, cs, goal, id), steps => {
+    if (id !== planRun) return;
+    render(steps); info(`Working out the best order… ${steps.length} step${steps.length > 1 ? 's' : ''} so far`);
+  });
+  if (!plan || id !== planRun) return;
+  render(plan.steps);
+  $('farbox').hidden = !plan.stuck.length; $('stuck').replaceChildren(...plan.stuck.map(g => stepRow(g, '–', true)));
+  const total = Math.ceil(plan.steps.reduce((s, g) => s + g.crafts, 0));
+  info(plan.steps.length ? `About ${total.toLocaleString('en-US')} crafts for everything. Each step counts on the upgrades before it. Averages from simulations, so expect some luck either way.` : plan.stuck.length ? 'Nothing within reach right now.' : 'Every card is at the highest level known here. Well done!');
 }
 const pause = () => new Promise(r => setTimeout(r));
 let rankBy = 'stars'; // 'stars', 'mean', or a star level counted from 0
@@ -314,5 +424,5 @@ $('reset').onclick = () => {
   rules = defaultRules(); save(); draw(); find();
 };
 const start = decodeURIComponent(location.hash.slice(1));
-choose(Math.max(0, items.findIndex(x => x.i.name === start)));
+if (start === 'level-up') openPlan(); else choose(Math.max(0, items.findIndex(x => x.i.name === start)));
 </script></body></html>

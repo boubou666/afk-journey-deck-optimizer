@@ -250,8 +250,71 @@ function setLevel(card, base, level) {
   card.level = step.level; card.text = step.text || base.text; card.v = { ...step.v };
 }
 
+// Quick search for the best chance to reach one star level. Yields between decks, so a page can stay responsive.
+const QUICK = [{ runs: 40, keep: 300 }, { runs: 300, keep: 40 }, { runs: 3000, keep: 5 }, { runs: 20000, keep: 1 }];
+function* bestDeck(item, rules, goal) {
+  let top = allDecks(item).map(counts => ({ counts }));
+  if (!top.length) return { p: 0, counts: [] };
+  for (const { runs, keep } of QUICK) {
+    const res = [];
+    for (const d of top) { res.push(simulate(item, d.counts, rules, runs)); yield; }
+    top = res.sort(byGoal(goal)).slice(0, keep);
+  }
+  return { p: top[0].atLeast[goal], counts: top[0].counts };
+}
+// Runs a search to its end.
+function finish(search) { let s; do s = search.next(); while (!s.done); return s.value; }
+
+// Orders the recipes that unlock the next card levels: most stars gained per craft first, redone after each unlock.
+// odds(item, cards, goal) resolves to { p, counts }, or null to stop. made holds crafts already done, by 'item|stars'.
+const REACH = 0.001; // below this chance a recipe counts as out of reach
+async function levelPlan(buildings, made, odds, onStep = () => {}) {
+  const decks = buildings.map(b => ({ name: b.name, items: b.items, cards: JSON.parse(JSON.stringify(b.cards)) })), steps = [];
+  const crafts = (left, p) => !left ? 0 : p >= REACH ? left / p : Infinity;
+  for (;;) {
+    const groups = {};
+    for (const b of decks) for (const card of b.cards) {
+      const n = (card.next || []).find(x => x.level > card.level);
+      if (!n) continue;
+      const key = n.need.item + '|' + n.need.stars, home = decks.find(x => x.items.some(i => i.name === n.need.item));
+      const g = groups[key] ??= { key, home, item: home.items.find(i => i.name === n.need.item), stars: n.need.stars, count: 0, gain: 0, unlocks: [] };
+      g.count = Math.max(g.count, n.need.count); g.gain += n.gain || 0;
+      g.unlocks.push({ building: b.name, name: card.name, from: card.level, to: n.level, gain: n.gain || 0 });
+    }
+    const list = Object.values(groups);
+    const found = await Promise.all(list.map(g => odds(g.item, g.home.cards, g.stars - 1)));
+    if (found.includes(null)) return null;
+    for (const [n, g] of list.entries()) {
+      const r = found[n];
+      g.left = Math.max(0, g.count - (made[g.key] || 0));
+      g.p = r.p; g.counts = r.counts; g.crafts = crafts(g.left, r.p); g.score = g.gain / Math.max(1, g.crafts);
+    }
+    const open = list.filter(g => g.crafts < Infinity);
+    if (!open.length) return { steps, stuck: list };
+    // An upgrade that brings another recipe within reach is worth part of that one too.
+    const ahead = [];
+    for (const far of list.filter(g => g.crafts === Infinity)) for (const g of open) {
+      const mine = g.unlocks.filter(u => u.building === far.home.name);
+      if (!mine.length) continue;
+      const cards = JSON.parse(JSON.stringify(far.home.cards));
+      for (const u of mine) { const c = cards.find(x => x.name === u.name); setLevel(c, c, u.to); }
+      ahead.push(odds(far.item, cards, far.stars - 1).then(r => ({ r, g, far })));
+    }
+    for (const { r, g, far } of await Promise.all(ahead)) {
+      if (!r) return null;
+      g.score = Math.max(g.score, (g.gain + far.gain) / Math.max(1, g.crafts + crafts(far.left, r.p)));
+    }
+    const best = open.sort((a, b) => b.score - a.score || a.crafts - b.crafts)[0];
+    for (const u of best.unlocks) { const c = decks.find(b => b.name === u.building).cards.find(x => x.name === u.name); setLevel(c, c, u.to); }
+    steps.push({ ...best, home: best.home.name });
+    onStep(steps);
+  }
+}
+
 // goal: 'stars', 'mean', or a star index 0..3
 const metric = (r, goal) => goal === 'stars' ? r.avgStars : goal === 'mean' ? r.mean : r.atLeast[goal];
 const byGoal = goal => (a, b) => metric(b, goal) - metric(a, goal) || b.mean - a.mean;
 
-if (typeof module !== 'undefined') module.exports = { RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric, setLevel };
+if (typeof module !== 'undefined') module.exports = { RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric, setLevel, levelPlan, bestDeck, finish };
+// The page also loads this file as a background worker for the level up plan.
+if (typeof WorkerGlobalScope !== 'undefined') onmessage = e => postMessage(finish(bestDeck(...e.data)));

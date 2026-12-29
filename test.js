@@ -161,4 +161,20 @@ const twoForge = { ...forge, deckSize: 2, stars: [50], bonus: { kind: 'none', v:
 assert.equal(E.simulate(twoForge, only, rules, 500).atLeast[0], 0);
 const boosted = E.simulate({ ...twoForge, boost: 2 }, only, rules, 5000).atLeast[0];
 assert.ok(boosted > 0.45 && boosted < 0.55, 'boost ' + boosted);
-console.log('all tests passed');
+// Level up plan, with made-up odds
+(async () => {
+  const p = { 'Pinkroot Stew': 0.5, 'Frost Dagger': 0, 'Cool Candied Skewer': 0 };
+  const has = (cards, name, level) => cards.some(c => c.name === name && c.level >= level);
+  const odds = async (item, cards) => ({ counts: [], p:
+    item.name === 'Frost Dagger' ? (has(cards, 'Heat Up', 3) ? 0.1 : 0) : item.name === 'Cool Candied Skewer' ? (has(cards, 'Cut', 9) ? 0.5 : 0) :
+    item.name === 'Coldseal Gel' ? 0 : p[item.name] ?? 0.2 });
+  const { steps, stuck } = await E.levelPlan(BUILDINGS, { 'Pinkroot Stew|3': 10 }, odds);
+  const at = name => steps.findIndex(s => s.unlocks.some(u => u.name === name));
+  assert.deepEqual(steps[0].unlocks.map(u => u.name), ['Heat Control', 'Enchant']);
+  assert.equal(steps[0].crafts, 10);
+  assert.deepEqual([at('Heat Up'), at('Cut'), at('Multi-Forge')], [1, 2, 3]); // Heat Up opens the way to Cut
+  assert.deepEqual(stuck.map(g => g.item.name), ['Coldseal Gel']);
+  assert.equal(BUILDINGS[2].cards.find(c => c.name === 'Enchant').level, 2); // the real cards stay untouched
+  assert.equal(await E.levelPlan(BUILDINGS, {}, async () => null), null);
+  console.log('all tests passed');
+})();;

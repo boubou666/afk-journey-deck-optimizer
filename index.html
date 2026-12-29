@@ -42,7 +42,10 @@
   .bar-bg { height:10px; border-radius:6px; background:#0007; overflow:hidden; box-shadow:inset 0 0 0 1px #ffffff1f } .bar-fg { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,var(--a),var(--a2)) }
   .deckbar { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:4px 16px 0; padding:7px 8px 7px 18px; background:#ffffff1c; border-radius:26px; font-size:1.08rem }
   .deckbar>:nth-child(2) { margin-left:auto }
-  .deckbar label { font-size:.92rem } .deckbar select { background:#fffdf7; color:var(--ink); border:0; border-radius:16px; padding:5px 10px; max-width:100% }
+  .rankby { display:flex; flex-wrap:wrap; align-items:center; gap:6px 9px; font-size:.92rem }
+  .seg { display:inline-flex; padding:3px; border:1px solid #8d7a5c; border-radius:20px; background:rgba(0,0,0,.25) }
+  .seg button { border:0; border-radius:16px; background:none; color:#d9cfc0; padding:5px 9px; font-size:.88rem; white-space:nowrap; transition:background .15s }
+  .seg button:hover { color:#fff; background:#ffffff1a } .seg button[aria-pressed=true] { background:linear-gradient(#f7e3a8,#dfb354); color:#3d2a10; font-weight:700 } .seg [hidden] { display:none }
   .go { border:0; border-radius:18px; padding:7px 20px; font-weight:700; color:#fff; background:var(--go) } .go:hover { background:#336d3a } .go:disabled { opacity:.6; cursor:wait }
   #slots { display:flex; flex-wrap:wrap; gap:10px 12px; padding:18px 20px 8px; min-height:116px } #slots img { width:92px; height:auto; filter:drop-shadow(3px 3px 0 #0007) }
   .slot { width:88px; height:84px; margin:2px; border:2px solid #7a6871; border-radius:16px 16px 12px 12px; background:linear-gradient(#a08c96,#a08c96) center/30px 7px no-repeat,linear-gradient(#a08c96,#a08c96) center/7px 30px no-repeat,#463840 }
@@ -67,7 +70,13 @@
   label.f { display:grid; gap:2px; font-size:.84rem; color:var(--mute); min-width:0; max-width:100%; text-align:left }
   .f input,.f select { background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:5px 8px; max-width:100%; font-size:1rem } .f input { width:104px } .card .f input { width:70px }
   details { background:var(--card); border-radius:12px 12px 16px 4px; box-shadow:2px 2px 0 #c9bfae; margin-top:10px } summary { cursor:pointer; padding:11px 16px; font-weight:700; font-size:1.05rem } details>div { padding:2px 16px 16px }
-  .rules label { display:flex; gap:9px; padding:4px 0 } .rules input { accent-color:var(--go); width:17px; height:17px; flex:none; margin-top:3px }
+  .rules label { display:flex; gap:10px; padding:4px 0; cursor:pointer }
+  .rules input { appearance:none; position:relative; width:36px; height:20px; flex:none; margin:2px 0 0; border-radius:10px; background:#b9ab98; cursor:pointer; transition:background .15s }
+  .rules input::after { content:''; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fffdf7; box-shadow:0 1px 2px #0005; transition:transform .15s }
+  .rules input:checked { background:var(--go) } .rules input:checked::after { transform:translateX(16px) }
+  .f select, .f select::picker(select) { appearance:base-select }
+  .f select { border-radius:16px; padding:6px 14px; align-items:center } .f select::picker(select) { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:5px; box-shadow:2px 5px 14px #0004 }
+  .f option { border-radius:8px; padding:6px 10px } .f option:hover, .f option:focus { background:#fff0d2 } .f option:checked { background:var(--go); color:#fff }
   .alt { margin-top:18px; border:2px solid #b9ab98; border-radius:20px; background:none; padding:7px 18px }
   @media (max-width:1080px) { .top { grid-template-columns:1fr } main { grid-template-columns:254px minmax(0,1fr) } #picker { grid-template-columns:repeat(2,110px) } }
   @media (max-width:760px) {
@@ -95,7 +104,7 @@
       </div>
     </div>
     <div class="deckbar"><b><span id="which">Best Deck</span> (<span id="count"></span>)</b>
-      <label>Rank by <select id="goal"></select></label><button type="button" id="boost2" aria-pressed="false" title="For a one-time Dream Pavilion blessing. Not saved."><b>x2</b> Final quality</button><button class="go" id="go">Find best decks</button></div>
+      <div class="rankby"><span id="rankby">Rank by</span><div class="seg" id="goal" role="group" aria-labelledby="rankby"></div></div><button type="button" id="boost2" aria-pressed="false" title="For a one-time Dream Pavilion blessing. Not saved."><b>x2</b> quality</button><button class="go" id="go">Find best decks</button></div>
     <div id="slots"></div>
     <p id="nums"></p>
     <p id="status" role="status"></p>
@@ -176,7 +185,7 @@ function levels(c) {
     t.setAttribute('aria-pressed', c.level === n.level); return t;
   }));
   const needs = next.map(n => el('button', { type: 'button', className: 'need', title: 'Show the best deck for this', textContent: `Lvl ${n.level} needs ${n.need.count}× ${n.need.item}, ${n.need.stars}★${n.need.stars < 4 ? ' or more' : ''}`,
-    onclick: () => { $('goal').value = n.need.stars - 1; choose(items.findIndex(x => x.i.name === n.need.item)); } }));
+    onclick: () => { rankBy = n.need.stars - 1; choose(items.findIndex(x => x.i.name === n.need.item)); } }));
   return [box, ...needs];
 }
 function allLevels(up) {
@@ -256,9 +265,11 @@ function draw() {
   }));
 }
 const pause = () => new Promise(r => setTimeout(r));
+let rankBy = 'stars'; // 'stars', 'mean', or a star level counted from 0
 async function find() {
-  const id = ++run, it = { ...copy(item()), cards: copy(cards()), boost: $('boost2').getAttribute('aria-pressed') === 'true' ? 2 : 1 }, rs = { ...rules }, g = $('goal').value, starred = hasStars(it);
+  const id = ++run, it = { ...copy(item()), cards: copy(cards()), boost: $('boost2').getAttribute('aria-pressed') === 'true' ? 2 : 1 }, rs = { ...rules }, g = rankBy, starred = hasStars(it);
   const goal = !starred ? 'mean' : isNaN(g) ? g : Math.min(Number(g), it.stars.length - 1), need = missing(it);
+  for (const b of $('goal').children) { b.setAttribute('aria-pressed', b.value === String(goal)); b.hidden = starred ? b.value >= it.stars.length : b.value !== 'mean'; }
   if (!starred) it.stars = [];
   const guessed = it.colors == null;
   if (guessed) it.colors = 2;
@@ -293,9 +304,9 @@ async function find() {
   $('status').textContent = `Tested all ${decks.length.toLocaleString('en-US')} possible decks, the best ones 40,000 times each.` + (starred ? '' : ' Ranked by average quality until you fill in the star levels.') + (guessed ? ' Assumes two colors are multiplied; the best deck may change once the star chart is known.' : '');
   $('go').disabled = false;
 }
-[['stars', 'Average stars'], ['mean', 'Average quality'], ...[0, 1, 2, 3].map(i => [i, `Chance of ${i + 1}★ or more`])].forEach(([v, t]) => $('goal').append(el('option', { value: v, textContent: t })));
+[['stars', 'Avg stars', 'Average stars'], ...[0, 1, 2, 3].map(i => [i, `${i + 1}★`, `Chance of ${i + 1}★ or more`]), ['mean', 'Quality', 'Average quality']].forEach(([v, t, title]) =>
+  $('goal').append(el('button', { type: 'button', value: v, textContent: t, title, ariaLabel: title, onclick: () => { rankBy = v; find(); } })));
 $('mine').onclick = () => allLevels(false); $('maxed').onclick = () => allLevels(true);
-$('goal').onchange = find;
 $('boost2').onclick = () => { $('boost2').setAttribute('aria-pressed', $('boost2').getAttribute('aria-pressed') !== 'true'); find(); }; $('go').onclick = find;
 $('reset').onclick = () => {
   const { b, i } = items[cur], original = copy(BUILDINGS.find(x => x.name === b.name));

@@ -58,7 +58,11 @@
   .card img { width:96px } .card strong { font-size:1.1rem; margin-top:2px } .card p { margin:3px 0 10px; font-size:.9rem; line-height:1.3; color:var(--mute) }
   .lv { display:flex; gap:4px; margin:5px 0 2px } .lv button { border:1px solid #b9ab98; border-radius:12px; background:none; padding:2px 11px; font-size:.86rem } .lv [aria-pressed=true] { background:var(--go); border-color:var(--go); color:#fff; font-weight:700 }
   .need { border:0; background:none; padding:3px 0; font-size:.84rem; line-height:1.25; color:#7a4a12; text-decoration:underline; text-underline-offset:2px } #boost { margin:0 0 12px } #boost[hidden] { display:none } #boost .alt { margin:0 0 0 4px; padding:4px 14px }
-  #x2 { display:flex; align-items:center; gap:6px } #x2 input { width:auto; margin:0; accent-color:var(--go) }
+  #boost2 { display:inline-flex; align-items:center; gap:8px; padding:4px 14px 4px 5px; border:1px solid #8d7a5c; border-radius:20px; background:rgba(0,0,0,.25); color:#d9cfc0; transition:background .15s, box-shadow .15s }
+  #boost2 b { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#5b4f55; color:#e9dfd0; font-size:.85rem }
+  #boost2:hover { border-color:#e8c877 }
+  #boost2[aria-pressed=true] { background:linear-gradient(#f7e3a8,#dfb354); border-color:#fff0c2; color:#3d2a10; font-weight:700; box-shadow:0 0 12px rgba(240,200,100,.55) }
+  #boost2[aria-pressed=true] b { background:#7a4a12; color:#ffeeb8 }
   .bar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:end } .card .bar { justify-content:center; margin-top:auto; gap:8px }
   label.f { display:grid; gap:2px; font-size:.84rem; color:var(--mute); min-width:0; max-width:100%; text-align:left }
   .f input,.f select { background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:5px 8px; max-width:100%; font-size:1rem } .f input { width:104px } .card .f input { width:70px }
@@ -91,7 +95,7 @@
       </div>
     </div>
     <div class="deckbar"><b><span id="which">Best Deck</span> (<span id="count"></span>)</b>
-      <label>Rank by <select id="goal"></select></label><label id="x2" title="For a one-time Dream Pavilion blessing. Not saved."><input type="checkbox" id="boost2"> x2 final quality</label><button class="go" id="go">Find best decks</button></div>
+      <label>Rank by <select id="goal"></select></label><button type="button" id="boost2" aria-pressed="false" title="For a one-time Dream Pavilion blessing. Not saved."><b>x2</b> Final quality</button><button class="go" id="go">Find best decks</button></div>
     <div id="slots"></div>
     <p id="nums"></p>
     <p id="status" role="status"></p>
@@ -253,7 +257,7 @@ function draw() {
 }
 const pause = () => new Promise(r => setTimeout(r));
 async function find() {
-  const id = ++run, it = { ...copy(item()), cards: copy(cards()), boost: $('boost2').checked ? 2 : 1 }, rs = { ...rules }, g = $('goal').value, starred = hasStars(it);
+  const id = ++run, it = { ...copy(item()), cards: copy(cards()), boost: $('boost2').getAttribute('aria-pressed') === 'true' ? 2 : 1 }, rs = { ...rules }, g = $('goal').value, starred = hasStars(it);
   const goal = !starred ? 'mean' : isNaN(g) ? g : Math.min(Number(g), it.stars.length - 1), need = missing(it);
   if (!starred) it.stars = [];
   const guessed = it.colors == null;
@@ -291,7 +295,8 @@ async function find() {
 }
 [['stars', 'Average stars'], ['mean', 'Average quality'], ...[0, 1, 2, 3].map(i => [i, `Chance of ${i + 1}★ or more`])].forEach(([v, t]) => $('goal').append(el('option', { value: v, textContent: t })));
 $('mine').onclick = () => allLevels(false); $('maxed').onclick = () => allLevels(true);
-$('goal').onchange = $('boost2').onchange = find; $('go').onclick = find;
+$('goal').onchange = find;
+$('boost2').onclick = () => { $('boost2').setAttribute('aria-pressed', $('boost2').getAttribute('aria-pressed') !== 'true'); find(); }; $('go').onclick = find;
 $('reset').onclick = () => {
   const { b, i } = items[cur], original = copy(BUILDINGS.find(x => x.name === b.name));
   b.cards = original.cards; Object.assign(i, original.items.find(x => x.name === i.name));

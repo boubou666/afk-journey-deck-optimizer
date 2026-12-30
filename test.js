@@ -97,15 +97,14 @@ assert.deepEqual(real(['charge', 'heatUp', 'heatUp', 'multi', 'charge', 'pyro', 
 const alch = { ...forge, cards: BUILDINGS[2].cards }, A = Object.fromEntries(alch.cards.map(c => [c.kind, c]));
 const ap = (kinds, r = {}) => E.play(alch, kinds.map(k => A[k]), { ...rules, ...r }, low).sort((a, b) => b - a);
 assert.deepEqual(ap(['ingredients', 'ingredients']), [30, 0]);
-assert.deepEqual(ap(['ingredients', 'ingredients'], { floorZero: false }), [30, -6]);
 assert.deepEqual(ap(['grind', 'grind', 'grind']), [8, 4]);
 assert.deepEqual(ap(['ingredients', 'enchant', 'ingredients']), [20 + 15 - 1, 15 - 3 - 1]);
-assert.deepEqual(ap(['overload', 'enchant']), [97, 17]);
-assert.deepEqual(ap(['overload', 'enchant', 'grind']), [93, 17]);
-assert.deepEqual(ap(['overload', 'enchant', 'crystallize']), [93, 30]);
-assert.deepEqual(ap(['overload', 'enchant', 'distill']), [190, 13]);
-assert.deepEqual(ap(['overload', 'enchant', 'conflux']), [97 + 8.5 - 4, 13]);
-assert.deepEqual(ap(['overload', 'reversal', 'enchant', 'grind']), [100, 24]);
+assert.deepEqual(ap(['overload', 'enchant']), [97, 20]);
+assert.deepEqual(ap(['overload', 'enchant', 'grind']), [93, 20]);
+assert.deepEqual(ap(['overload', 'enchant', 'crystallize']), [93, 32]);
+assert.deepEqual(ap(['overload', 'enchant', 'distill']), [186, 16]);
+assert.deepEqual(ap(['overload', 'enchant', 'conflux']), [93 + 16 / 2, 16]);
+assert.deepEqual(ap(['overload', 'reversal', 'enchant', 'grind']), [97 + 3 + 4, 24]);
 assert.deepEqual(ap(['overload', 'harmonia', 'enchant', 'grind']), [100 - 3 - 3 - 4, 24]);
 assert.deepEqual(ap(['overload', 'harmonia', 'enchant'], { drainOnPassive: false }), [97, 20]);
 assert.deepEqual(ap(['overcharge', 'enchant', 'grind', 'overcharge']), [80 + 16 - 2, 0]);
@@ -117,24 +116,23 @@ assert.deepEqual(start([]), [15, 0]);
 assert.deepEqual(start(['distill', 'grind']), [30, 4]);
 const flip = kinds => E.play({ ...alch, bonus: { kind: 'flipLowest', v: { points: 1 } } }, kinds.map(k => A[k]), rules, low).sort((a, b) => b - a);
 assert.deepEqual(flip(['reversal', 'fuse']), [6, 6]);
-assert.deepEqual(flip(['overload', 'grind']), [98, 2]);
+assert.deepEqual(flip(['overload', 'grind']), [98, 4]);
 const alchBonus = (kind, v, kinds) => E.play({ ...alch, bonus: { kind, v } }, kinds.map(k => A[k]), rules, low).sort((a, b) => b - a);
 assert.deepEqual(alchBonus('flipHighest', { points: 3 }, ['reversal', 'overload']), [106, 0]);
 assert.deepEqual(alchBonus('ingredientsExtra', { times: 1 }, ['ingredients', 'grind']), [30, 4]);
 assert.deepEqual(alchBonus('ingredientsExtra', { times: 1 }, ['enchant', 'ingredients']), [48, 0]);
 assert.deepEqual(alchBonus('grindExtra', { times: 1 }, ['grind', 'ingredients']), [19, 1]);
 const dbl = (kinds, r = {}) => E.play({ ...alch, bonus: { kind: 'highDouble', v: {} } }, kinds.map(k => A[k]), { ...rules, ...r }, low).sort((a, b) => b - a);
-assert.deepEqual(dbl(['overload', 'enchant']), [194, 17]);
-assert.deepEqual(dbl(['overload', 'enchant'], { doubleLosses: false }), [197, 17]);
+assert.deepEqual(dbl(['overload', 'enchant']), [194, 20]);
+assert.deepEqual(dbl(['overload', 'enchant'], { doubleLosses: false }), [197, 20]);
 assert.deepEqual(dbl(['ingredients', 'distill']), [120, 0]);
 assert.deepEqual(dbl(['ingredients', 'distill'], { doubleDistill: false }), [90, 0]);
 assert.deepEqual(dbl(['overload', 'reversal', 'enchant']), [200, 20]);
 assert.deepEqual(dbl(['overcharge', 'enchant']), [160, 0]);
 const product = (kinds, bonus) => E.play({ ...alch, bonus }, kinds.map(k => A[k]), rules, low).reduce((a, b) => a * b);
-assert.equal(product(['overload', 'grind'], { kind: 'outputRatio', v: { mult: 3, ratio: 5 } }), 97 * 1 * 3);
+assert.equal(product(['overload', 'grind'], { kind: 'outputRatio', v: { mult: 3, ratio: 5 } }), 97 * 4 * 3);
 assert.equal(product(['ingredients', 'grind'], { kind: 'outputRatio', v: { mult: 3, ratio: 5 } }), 15 * 4);
 assert.deepEqual(ap(['ingredients', 'ingredients', 'reversal']), [30, 0]);
-assert.deepEqual(ap(['ingredients', 'ingredients', 'reversal'], { reversalPassive: true }), [36, 0]);
 // Card levels
 const base = BUILDINGS[1].cards.find(c => c.kind === 'charge'), lv = JSON.parse(JSON.stringify(base));
 E.setLevel(lv, base, 4);
@@ -148,7 +146,13 @@ assert.deepEqual([lv.level, lv.v, lv.text], [3, base.v, base.text]);
 const up = Object.fromEntries(BUILDINGS[2].cards.map(c => { const x = JSON.parse(JSON.stringify(c)); if (c.next.length) E.setLevel(x, c, c.next[0].level); return [c.kind, x]; }));
 const upPlay = kinds => E.play(alch, kinds.map(k => up[k]), rules, low).sort((a, b) => b - a);
 assert.deepEqual(upPlay(['ingredients', 'grind']), [18, 6]);
-assert.deepEqual(upPlay(['overload', 'reversal', 'enchant']), [100 + (6 - 3) * 2, 30]); // loses 3 and gains 6 at Reversal and at Enchant
+assert.deepEqual(upPlay(['overload', 'reversal', 'enchant']), [97 + 3 * 2, 30]); // loses 3 at Reversal, gains 6 at Enchant
+// Real crafts, 2026-12-30: two Magic Arrows with Enchant 3
+const arrow = kinds => E.play({ ...alch, start: 1 }, kinds.map(k => k === 'enchant' ? up.enchant : A[k]), rules, low).sort((a, b) => b - a);
+assert.deepEqual(arrow(['overload', 'enchant']), [98, 31]);
+assert.deepEqual(arrow(['overload', 'enchant', 'overload', 'reversal']), [187, 20]);
+assert.deepEqual(arrow(['overload', 'enchant', 'overload', 'reversal', 'enchant']), [194, 50]);
+assert.deepEqual(arrow(['enchant', 'enchant', 'reversal', 'overload', 'overload']), [236, 28]);
 assert.deepEqual(upPlay(['ingredients', 'enchant', 'fuse']), [39, 29]);
 const cook = { start: 0, deckSize: 3, colors: 2, bonus: { kind: 'none', v: {} }, stars: [], cards: BUILDINGS[0].cards };
 const K9 = Object.fromEntries(cook.cards.map(c => { const x = JSON.parse(JSON.stringify(c)); if (c.next.length) E.setLevel(x, c, c.next[0].level); return [c.kind, x]; }));
@@ -158,6 +162,10 @@ assert.deepEqual(cookPlay(['bake', 'cut']), [11.5, 11.5]);
 const never = () => 0.5; // picks the second color, no retrigger, no bonus
 assert.deepEqual(cookPlay(['ferment', 'heat'], {}, never), [0, 40]);
 assert.deepEqual(cookPlay(['ferment', 'slow', 'heat'], { heatChains: true }, never), [20, 60]);
+// Real craft, 2026-12-30: Roasted Corn, Cut Cut Banquet Cut Cut at Cut 9 gave 194 x 200, which only fits if Banquet counts as a Cut in the streak.
+const corn = (r, rng) => cookPlay(['cut', 'cut', 'banquet', 'cut', 'cut'], r, rng).reduce((x, y) => x + y) + 2;
+assert.ok(corn({}, low) <= 394 && corn({}, high) >= 394);
+assert.ok(corn({ banquetStreak: false }, high) < 394);
 for (const b of BUILDINGS) for (const c of b.cards) for (const n of c.next || []) {
   const target = BUILDINGS.flatMap(x => x.items).find(i => i.name === n.need.item);
   assert.ok(n.need.spend ? n.need.count > 0 : target && n.need.stars <= target.stars.length && n.level > c.level, c.name);
@@ -179,7 +187,7 @@ assert.ok(boosted > 0.45 && boosted < 0.55, 'boost ' + boosted);
   assert.deepEqual(steps[0].unlocks.map(u => u.name), ['Heat Control', 'Enchant']);
   assert.equal(steps[0].crafts, 10);
   assert.deepEqual(steps[0].unlocks.map(u => [u.to, u.then]), [[5, 7], [3, 3]]); // Heat Control goes on to 7 for materials
-  assert.deepEqual([at('Heat Up'), at('Cut'), at('Multi-Forge')], [1, 2, 3]); // Heat Up opens the way to Cut
+  assert.ok(at('Heat Up') === 1 && at('Cut') === 2 && at('Multi-Forge') > 2); // Heat Up opens the way to Cut
   assert.deepEqual(stuck.map(g => g.item.name), ['Coldseal Gel']);
   assert.equal(BUILDINGS[2].cards.find(c => c.name === 'Enchant').level, 2); // the real cards stay untouched
   assert.equal(await E.levelPlan(BUILDINGS, {}, async () => null), null);

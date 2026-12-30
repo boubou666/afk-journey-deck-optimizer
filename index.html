@@ -147,9 +147,9 @@
   <div id="mylevels"></div>
 </div>
 </main>
-<script src="items.js?v=8"></script><script src="engine.js?v=8"></script>
+<script src="items.js?v=9"></script><script src="engine.js?v=9"></script>
 <script>
-const $ = id => document.getElementById(id), KEY = 'afk-decks-v2', ENGINE = 'engine.js?v=8';
+const $ = id => document.getElementById(id), KEY = 'afk-decks-v2', ENGINE = 'engine.js?v=9';
 const copy = x => JSON.parse(JSON.stringify(x));
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };

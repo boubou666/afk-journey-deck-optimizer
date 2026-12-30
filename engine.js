@@ -12,8 +12,6 @@ const RULES = {
   expertEnhances: { in: 'Forge', on: false, label: "Forge Expert's bonus counts as a card enhancing effect (for Soulbind and Pyroburst)" },
   expertPerTrigger: { in: 'Forge', on: true, label: "Extra triggers of Forge Expert also raise later Forge Experts again" },
   multiStacks: { in: 'Forge', on: true, label: 'Two Multi-Forges in a row both boost the same Artisan card (otherwise one card each)' },
-  floorZero: { in: 'Alchemy Workshop', on: true, label: 'Colors cannot go below 0' },
-  reversalPassive: { in: 'Alchemy Workshop', on: false, label: 'Reversal works even before it is flipped' },
   overchargeDoubles: { in: 'Alchemy Workshop', on: false, label: 'Overcharge also redirects the points gained from Crystallize' },
   drainOnPassive: { in: 'Alchemy Workshop', on: true, label: 'Flipping Fuse, Reversal, Harmonia or Overcharge counts as a card effect triggered (for Overload and Enchant)' },
   doubleLosses: { in: 'Alchemy Workshop', on: true, label: '"Effects on highest color are doubled" also doubles its losses' },
@@ -117,11 +115,12 @@ function play(item, order, rules, rng = Math.random) {
   let drain = 0, harmonia = false, chargedUntil = -1, chargeMult = 1;
   // reversal = how many times over the prevented loss is added to the highest color (0 = no Reversal yet).
   const strength = c => c ? c.v.mult || 1 : 0;
-  let reversal = rules.reversalPassive ? strength(order.find(c => c.kind === 'reversal')) : 0;
+  let reversal = 0;
   // On a tie these are two different colors; which is which does not matter for the product.
   const highest = () => pts.indexOf(Math.max(...pts));
   const lowest = () => pts.lastIndexOf(Math.min(...pts));
-  const lose = (i, n) => { pts[i] = rules.floorZero ? Math.max(0, pts[i] - n) : pts[i] - n; };
+  const floor = item.start ?? 1; // real crafts: a color never drops below its starting 1
+  const lose = (i, n) => { pts[i] = Math.max(floor, pts[i] - n); };
   const twice = bonus === 'highDouble' ? 2 : 1;
   const gain = (hi, n) => { pts[hi] += n * twice; };
   const gainLowest = (n, at) => { if (at <= chargedUntil) gain(highest(), n * chargeMult); else pts[lowest()] += n; };
@@ -130,11 +129,13 @@ function play(item, order, rules, rng = Math.random) {
     const hi = highest(), lo = lowest();
     const fromHigh = rules.doubleLosses ? n * twice : n;
     if (harmonia) { lose(hi, fromHigh); return; }
-    for (let i = 0; i < pts.length; i++) if (i !== lo || !reversal) lose(i, i === hi ? fromHigh : n);
+    // Real crafts: with Reversal the lowest color keeps its points and the highest only gains, it loses nothing.
+    for (let i = 0; i < pts.length; i++) if (!reversal || (i !== lo && i !== hi)) lose(i, i === hi ? fromHigh : n);
     if (reversal) gain(hi, n * reversal);
   };
   const alchemy = (c, at) => {
-    const before = drain, v = c.v;
+    const v = c.v;
+    if (rules.drainOnPassive || !ALCHEMY_PASSIVE.has(c.kind)) loseAll(drain); // losses come before the card's own effect
     if (c.kind === 'ingredients') { const hi = highest(), lo = lowest(); gain(hi, v.points); if (reversal) gain(hi, v.cost * reversal); else lose(lo, v.cost); }
     else if (c.kind === 'grind') { const hi = highest(); gainLowest(v.points, at); if (v.cost) lose(hi, rules.doubleLosses ? v.cost * twice : v.cost); }
     else if (c.kind === 'distill') pts[highest()] *= twice === 1 ? v.mult : rules.doubleDistill ? v.mult * 2 : 1 + (v.mult - 1) * 2;
@@ -146,7 +147,6 @@ function play(item, order, rules, rng = Math.random) {
     else if (c.kind === 'conflux') { const hi = highest(), lo = lowest(); gain(hi, pts[lo] * v.percent / 100); }
     else if (c.kind === 'harmonia') harmonia = true;
     else if (c.kind === 'overcharge') { chargedUntil = at + v.cards; chargeMult = v.mult; }
-    if (rules.drainOnPassive || !ALCHEMY_PASSIVE.has(c.kind)) loseAll(before);
   };
 
   if (bonus === 'startRandom') pts[Math.floor(rng() * pts.length)] += bv.points;

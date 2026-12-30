@@ -9,7 +9,7 @@ It simulates every possible deck thousands of times, because cards are flipped i
 - Pick a building, then an item, to see its best deck.
 - Open the "Level up" tab to see which recipes to craft, and in what order, to unlock your remaining card levels.
 - Set your own card levels and copies under "Your process cards". They are saved in your browser only.
-- A few card texts are ambiguous. Those rules are switches under "Fine-tuning", and most odds have not been checked against real crafts yet. Four Frost Dagger crafts so far: Reforge does not count as an effect for Pyroburst, and colors start at 1.
+- A few card texts are ambiguous. Those rules are switches under "Fine-tuning", and most odds have not been checked against real crafts yet. The main cards of the best Forge, Kitchen and Alchemy decks match the few crafts compared so far.
 
 ## Run it locally
 

@@ -160,6 +160,7 @@
   <div id="farbox"><h2>Out of reach for now</h2><p class="small">Even the best deck almost never gets there, with every other upgrade unlocked.</p><div id="stuck"></div></div>
   <h2>Your card levels</h2>
   <div id="mylevels"></div>
+  <button type="button" class="alt" id="scratch">Start from scratch</button> <span class="small" id="scratchinfo">Sets every card to level 1 and clears what you have made.</span>
 </div>
 </main>
 <script src="items.js?v=10"></script><script src="engine.js?v=10"></script>
@@ -474,6 +475,18 @@ async function find() {
 [['stars', 'Avg stars', 'Average stars'], ...[0, 1, 2, 3].map(i => [i, `${i + 1}★`, `Chance of ${i + 1}★ or more`]), ['mean', 'Quality', 'Average quality']].forEach(([v, t, title]) =>
   $('goal').append(el('button', { type: 'button', value: v, textContent: t, title, ariaLabel: title, onclick: () => { rankBy = v; find(); } })));
 $('maxed').onclick = allLevels;
+let wiped = null; // what "Start from scratch" cleared, for Undo
+$('scratch').onclick = () => {
+  const back = wiped;
+  wiped = back ? null : { made: { ...made }, own: buildings.map(b => b.cards.map(c => c.own)) };
+  for (const k of Object.keys(made)) delete made[k];
+  if (back) Object.assign(made, back.made);
+  buildings.forEach((b, i) => b.cards.forEach((c, j) => pickLevel(b, c, back ? back.own[i][j] : 1)));
+  before = null; save();
+  $('scratch').textContent = back ? 'Start from scratch' : 'Undo';
+  $('scratchinfo').textContent = back ? 'Sets every card to level 1 and clears what you have made.' : 'Everything is cleared. Undo works until you close or reload the page.';
+  drawPlan();
+};
 $('boost2').onclick = () => { $('boost2').setAttribute('aria-pressed', $('boost2').getAttribute('aria-pressed') !== 'true'); find(); }; $('go').onclick = find;
 $('reset').onclick = () => {
   const { b, i } = items[cur], original = copy(BUILDINGS.find(x => x.name === b.name));

@@ -334,6 +334,11 @@ function bestOdds(item, cs, goal, id) {
 }
 const minis = (counts, cs) => el('span', { className: 'minis' }, ...counts.map((c, i) => c ? el('span', { className: 'mini' }, pic('card', cs[i].name), ...(c > 1 ? [el('b', { textContent: '×' + c })] : [])) : '').filter(Boolean));
 const setCard = (u, level) => { const b = buildings.find(x => x.name === u.building), c = b.cards.find(x => x.name === u.name); setLevel(c, baseCard(b, c), level); };
+// What an upgrade adds to a craft, averaged over the recipes of the card's building (items.js holds the total).
+function perRecipe(u) {
+  const b = buildings.find(x => x.name === u.building), gain = u.gain / b.items.filter(hasStars).length;
+  return gain >= 0.01 ? `+${gain.toFixed(2)} stars per ${b.name.replace(' Workshop', '')} craft on average` : 'Hardly any stars gained';
+}
 function stepRow(g, n, far) {
   const cs = buildings.find(b => b.items.includes(g.item)).cards, go = () => { rankBy = g.stars - 1; choose(items.findIndex(x => x.i === g.item)); };
   const input = el('input', { type: 'number', min: 0, max: g.count, value: made[g.key] || 0, ariaLabel: `${g.item.name} already made` });
@@ -345,7 +350,7 @@ function stepRow(g, n, far) {
   const row = el('div', { className: 'step' + (far ? ' far' : '') }, el('span', { className: 'no', textContent: n }),
     el('button', { type: 'button', className: 'art', title: 'Open this recipe', onclick: go }, pic('item', g.item.name)),
     el('div', {}, el('h3', { textContent: `${g.left || g.count}× ${g.item.name}, ${g.stars}★${g.stars < 4 ? ' or more' : ''}` }), how, ...(far ? [] : [minis(g.counts, cs)])),
-    el('div', { className: 'unl' }, ...g.unlocks.map(u => el('div', {}, pic('card', u.name, ''), el('span', {}, el('b', { textContent: `${u.name} Lvl ${u.to}${u.then > u.to ? `, then ${u.then} for materials` : ''}` }), el('small', { textContent: u.gain >= 0.1 ? `+${u.gain} stars across all recipes` : 'Hardly any stars gained' }))))),
+    el('div', { className: 'unl' }, ...g.unlocks.map(u => el('div', {}, pic('card', u.name, ''), el('span', {}, el('b', { textContent: `${u.name} Lvl ${u.to}${u.then > u.to ? `, then ${u.then} for materials` : ''}` }), el('small', { textContent: perRecipe(u) }))))),
     el('div', { className: 'act' }, el('label', { className: 'made' }, 'Made', input, `/ ${g.count}`),
       el('button', { type: 'button', className: 'go', textContent: 'Done', onclick: () => { for (const u of g.unlocks) setCard(u, u.to); delete made[g.key]; save(); drawPlan(); } })));
   return row;

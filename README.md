@@ -9,6 +9,7 @@ It simulates every possible deck thousands of times, because cards are flipped i
 - Pick a building, then an item, to see its best deck.
 - Open the "Level up" tab to see which recipes to craft, and in what order, to unlock your remaining card levels.
 - Set your building level, card levels and copies under "Your process cards", from level 1 up. They are saved in your browser only.
+- "Copy my setup link", in the "Level up" tab, makes a link with your levels, copies and crafts made, for a friend or another device. The setup is inside the link itself and is not sent to any server. Opening one does not touch your own setup unless you choose "Use as my setup".
 - The simulator was checked against a handful of real crafts and against the odds the Yaphalla Community published for 38 decks: 30 agree within about half a percent. Midnight Tea, Lightproof Brush, Armored Bodysuit, Earth Antidote and Healthy Candied Skewer are off by 2 to 8 points for some star levels. The open questions are switches under "Fine-tuning".
 
 ## Run it locally

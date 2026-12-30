@@ -336,6 +336,39 @@ async function levelPlan(buildings, made, odds, onStep = () => {}) {
 const metric = (r, goal) => goal === 'stars' ? r.avgStars : goal === 'mean' ? r.mean : r.atLeast[goal];
 const byGoal = goal => (a, b) => metric(b, goal) - metric(a, goal) || b.mean - a.mean;
 
-if (typeof module !== 'undefined') module.exports = { RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric, setLevel, copiesAt, levelAt, nextLevel, spendTo, levelPlan, bestDeck, finish };
+// A setup as short text for a link: building levels, card levels, changed copies and crafts already made.
+// Example: kitchen20.heat7.cut9x3_forge20.heatUp4_made.salted-raisin-1-10_end. The last word shows the link was not cut short.
+const slug = name => name.toLowerCase().replace(/[^a-z]+/g, '-');
+function packSetup(buildings, made = {}) {
+  const parts = buildings.map(b => [slug(b.name) + b.level, ...b.cards.map(c => c.kind + (c.own ?? c.level) + (c.max === copiesAt(c, b.level) ? '' : 'x' + c.max))].join('.'));
+  const done = Object.entries(made).filter(([, n]) => n > 0).map(([k, n]) => [slug(k.split('|')[0]), k.split('|')[1], n].join('-'));
+  return [...parts, ...(done.length ? ['made.' + done.join('.')] : []), 'end'].join('_');
+}
+// Reads such text, or gives null when it is cut short or wrong. Numbers are kept within what the game allows.
+function unpackSetup(text, buildings) {
+  const parts = String(text).split('_'), within = (n, min, max) => Math.min(max, Math.max(min, Number(n))), out = { buildings: {}, made: {} };
+  if (parts.pop() !== 'end') return null;
+  for (const part of parts) {
+    const [head, ...rest] = part.split('.');
+    if (head === 'made') {
+      for (const r of rest) {
+        const [, name, stars, n] = r.match(/^([a-z-]+)-(\d)-(\d{1,4})$/) || [], item = buildings.flatMap(b => b.items).find(i => slug(i.name) === name);
+        if (item) out.made[`${item.name}|${stars}`] = Number(n);
+      }
+      continue;
+    }
+    const [, name, level] = head.match(/^([a-z-]+?)(\d{1,2})$/) || [], b = buildings.find(x => slug(x.name) === name);
+    if (!b) return null;
+    const lab = within(level, 1, TOP), cards = {};
+    for (const r of rest) {
+      const [, kind, own, max] = r.match(/^([a-zA-Z]+)(\d{1,2})(?:x(\d{1,2}))?$/) || [], c = b.cards.find(x => x.kind === kind);
+      if (c) cards[kind] = { own: within(own, 1, c.levels.length), max: max == null ? copiesAt(c, lab) : within(max, 0, 12) };
+    }
+    out.buildings[b.name] = { level: lab, cards };
+  }
+  return Object.keys(out.buildings).length === buildings.length ? out : null;
+}
+
+if (typeof module !== 'undefined') module.exports = { packSetup, unpackSetup, RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric, setLevel, copiesAt, levelAt, nextLevel, spendTo, levelPlan, bestDeck, finish };
 // The page also loads this file as a background worker for the level up plan.
 if (typeof WorkerGlobalScope !== 'undefined') onmessage = e => postMessage(finish(bestDeck(...e.data)));

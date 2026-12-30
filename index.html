@@ -106,6 +106,12 @@
   .unl { display:grid; gap:6px } .unl>div { display:flex; gap:10px; align-items:center; font-size:.93rem; line-height:1.25 } .unl img { width:46px } .unl small { display:block; color:var(--mute); font-size:.85rem }
   .act { display:grid; grid-template-columns:auto max-content 1.9em; gap:10px 8px; align-items:center; font-size:.9rem; color:var(--mute) } .act .made { display:contents } .act .go { grid-column:2; font-size:1rem }
   #mylevels { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:8px } #mylevels>div { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:12px; padding:6px 12px; box-shadow:2px 2px 0 #c9bfae } #mylevels img { width:42px } #mylevels .lv { margin:0 0 0 auto } #mylevels>.locked,.card.locked { opacity:.6 }
+  .banner { flex:none; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px 14px; padding:12px 16px 9px; color:#f8efdf; background:linear-gradient(#4a3c43,#2b2126); border-bottom:1px solid var(--gold); font-size:.95rem } .banner[hidden] { display:none } .banner .alt { margin:0; padding:6px 18px }
+  .actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:18px } .actions .alt { margin:0 }
+  #linkbox { flex:1 1 100%; max-width:640px; min-width:0; height:36px; padding:0 14px; border:1px solid var(--line); border-radius:18px; background:var(--card) } #linkbox[hidden] { display:none }
+  #welcome { width:min(560px,calc(100vw - 28px)); max-height:calc(100dvh - 28px); padding:22px 26px 24px; border:2px solid #54434a; border-radius:18px; color:var(--ink); background:var(--paper); box-shadow:0 0 0 1px var(--gold),0 12px 40px #0009 } #welcome::backdrop { background:#1d1519b8 }
+  #welcome h2 { margin:0 0 8px; font-size:1.35rem } #welcome h3 { margin:18px 0 8px; font-size:1.05rem } #welcome p { margin:0 0 10px } #welcome .labs { display:grid; grid-template-columns:max-content max-content; gap:10px 14px; margin:0 } #welcome .labs label { display:contents } #welcome .actions { margin-top:0 }
+  #welcome .plain { margin-top:16px; border:0; padding:4px 0; background:none; color:#7a4a12; text-decoration:underline; text-underline-offset:2px }
   @media (max-width:1080px) { .step { grid-template-columns:34px 88px minmax(0,1fr) auto } .step .unl { grid-column:3; grid-row:2 } .step .act { grid-column:4; grid-row:1/3 } }
   @media (max-width:1080px) { .top { grid-template-columns:1fr } main { grid-template-columns:254px minmax(0,1fr) } #picker { grid-template-columns:repeat(2,110px) } }
   @media (max-width:760px) {
@@ -125,6 +131,7 @@
 </head>
 <body>
 <header><div><h1><span>Homestead Deck Optimizer</span></h1><nav id="tabs" aria-label="Building"></nav></div></header>
+<div class="banner" id="banner" role="status" hidden><span id="bannertext"></span><button type="button" class="go" id="keep">Use as my setup</button><button type="button" class="alt" id="leave">Back to mine</button></div>
 <main>
 <nav id="picker" aria-label="Item"></nav>
 <div id="panel">
@@ -162,12 +169,23 @@
   <div id="farbox"><h2>Out of reach for now</h2><p class="small">Even the best deck almost never gets there, with every other upgrade unlocked.</p><div id="stuck"></div></div>
   <h2>Your card levels</h2>
   <div id="mylevels"></div>
-  <button type="button" class="alt" id="scratch">Start from scratch</button> <span class="small" id="scratchinfo">Sets every card to level 1 and clears what you have made.</span>
+  <div class="actions"><button type="button" class="go" id="share">Copy my setup link</button> <span class="small" id="shareinfo" role="status">Opens the page with your levels, copies and crafts made, for a friend or your other device.</span><input id="linkbox" readonly hidden aria-label="Your setup link"></div>
+  <div class="actions"><button type="button" class="alt" id="scratch">Start from scratch</button> <span class="small" id="scratchinfo">Sets every card to level 1 and clears what you have made.</span></div>
 </div>
 </main>
-<script src="items.js?v=10"></script><script src="engine.js?v=10"></script>
+<dialog id="welcome" aria-labelledby="hello">
+  <h2 id="hello">Welcome!</h2>
+  <p>This page finds the best process cards for every Homestead recipe, and which recipes to craft to level your cards up. It needs to know what you have.</p>
+  <h3>1. Your building levels</h3>
+  <div class="labs" id="hellolabs"></div>
+  <h3>2. Your card levels</h3>
+  <p>Pick whichever is closer, then correct the cards that differ on the next screen.</p>
+  <div class="actions"><button type="button" class="go" id="hellolow">Mostly level 1</button><button type="button" class="go" id="hellohigh">Mostly highest</button></div>
+  <button type="button" class="plain" id="hellolook">Just look around first</button>
+</dialog>
+<script src="items.js?v=11"></script><script src="engine.js?v=11"></script>
 <script>
-const $ = id => document.getElementById(id), KEY = 'afk-decks-v2', ENGINE = 'engine.js?v=10';
+const $ = id => document.getElementById(id), KEY = 'afk-decks-v2', ENGINE = 'engine.js?v=11';
 const copy = x => JSON.parse(JSON.stringify(x));
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -176,6 +194,7 @@ if (!saved) { // carry over card edits made before the Kitchen shared one card s
   const old = load('afk-decks-v1'), first = old && Object.values(old.items || {})[0];
   saved = { rules: old && old.rules, buildings: first ? { Kitchen: { cards: first.cards } } : {} };
 }
+const firstVisit = !load(KEY) && !load('afk-decks-v1');
 const buildings = copy(BUILDINGS);
 // own = the level the player picked. A lower building level can hold it back, without forgetting it.
 function fit(b, c) { setLevel(c, Math.min(c.own, levelAt(c, b.level))); }
@@ -196,6 +215,14 @@ const items = buildings.flatMap(b => b.items.map(i => ({ b, i })));
 const RULESET = 2;
 let rules = { ...defaultRules(), ...(saved.ruleset === RULESET ? saved.rules : {}) }, run = 0;
 const made = { ...saved.made }; // crafts already done towards an unlock, by 'item|stars'
+// A setup link is only looked at: nothing is saved until the player chooses to use it.
+const linked = location.hash.match(/^#setup=([\w.-]*\w)/), shared = linked && unpackSetup(linked[1], BUILDINGS);
+let viewing = !!shared;
+if (shared) {
+  for (const b of buildings) { const s = shared.buildings[b.name]; b.level = s.level; for (const c of b.cards) { const o = s.cards[c.kind] || { own: 1, max: copiesAt(c, b.level) }; c.own = o.own; c.max = o.max; fit(b, c); } }
+  for (const k of Object.keys(made)) delete made[k];
+  Object.assign(made, shared.made);
+}
 let cur = 0, results = [], shown = 0;
 const cards = () => items[cur].b.cards;
 const item = () => items[cur].i;
@@ -209,7 +236,7 @@ const edits = (b, i) => {
   const o = BUILDINGS.find(x => x.name === b.name).items.find(x => x.name === i.name);
   return Object.fromEntries(Object.entries(i).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(o[k])));
 };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ruleset: RULESET, rules: Object.fromEntries(Object.entries(rules).filter(([k, v]) => k in RULES && v !== RULES[k].on)), made, buildings: Object.fromEntries(buildings.map(b => [b.name, { level: b.level, cards: b.cards.map(({ kind, max, level, own }) => ({ kind, max, level, own })), items: Object.fromEntries(b.items.map(i => [i.name, edits(b, i)])) }])) })); } catch {} };
+const save = () => { if (viewing) return; try { localStorage.setItem(KEY, JSON.stringify({ ruleset: RULESET, rules: Object.fromEntries(Object.entries(rules).filter(([k, v]) => k in RULES && v !== RULES[k].on)), made, buildings: Object.fromEntries(buildings.map(b => [b.name, { level: b.level, cards: b.cards.map(({ kind, max, level, own }) => ({ kind, max, level, own })), items: Object.fromEntries(b.items.map(i => [i.name, edits(b, i)])) }])) })); } catch {} };
 const changed = () => { save(); run++; $('go').disabled = false; $('status').textContent = 'Settings changed. Click "Find decks" to update.'; };
 // A number with - and + buttons, like the ones in the game. step 0 leaves the buttons out, for big numbers.
 function stepper(label, value, min, max, set, step = 1) {
@@ -489,6 +516,30 @@ $('scratch').onclick = () => {
   $('scratchinfo').textContent = back ? 'Sets every card to level 1 and clears what you have made.' : 'Everything is cleared. Undo works until you close or reload the page.';
   drawPlan();
 };
+// Sharing. A copy of the page on your own computer still gives links to the public page.
+const PUBLIC = 'https://boubou666.github.io/afk-journey-deck-optimizer/';
+const setupLink = () => (/^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname) ? location.origin + location.pathname : PUBLIC) + '#setup=' + packSetup(buildings, made);
+$('share').onclick = async () => {
+  const link = setupLink();
+  try { await navigator.clipboard.writeText(link); $('linkbox').hidden = true; $('shareinfo').textContent = 'Copied! Levels you change later need a new link.'; }
+  catch { $('linkbox').hidden = false; $('linkbox').value = link; $('linkbox').focus(); $('linkbox').select(); $('shareinfo').textContent = 'Copy this link:'; }
+};
+const home = () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); };
+if (linked) {
+  $('banner').hidden = false; $('keep').hidden = !shared;
+  $('bannertext').textContent = shared ? 'You are looking at a shared setup. Your own is safe, and changes here are not saved.' : 'This setup link is incomplete. Ask for a new one.';
+  if (!shared) $('leave').textContent = 'Close';
+}
+$('keep').onclick = () => { viewing = false; save(); $('banner').hidden = true; };
+$('leave').onclick = home;
+addEventListener('hashchange', () => { if (location.hash.startsWith('#setup=')) location.reload(); }); // a link pasted into an open page
+// First visit
+function welcome() {
+  const labs = () => $('hellolabs').replaceChildren(...buildings.map(b => labStepper(b, labs))); labs();
+  const begin = high => { for (const b of buildings) for (const c of b.cards) pickLevel(b, c, high ? levelAt(c, b.level) : 1); $('welcome').close(); openPlan(); $('mylevels').previousElementSibling.scrollIntoView(); };
+  $('hellolow').onclick = () => begin(false); $('hellohigh').onclick = () => begin(true); $('hellolook').onclick = () => $('welcome').close();
+  $('welcome').onclose = save; $('welcome').showModal();
+}
 $('boost2').onclick = () => { $('boost2').setAttribute('aria-pressed', $('boost2').getAttribute('aria-pressed') !== 'true'); find(); }; $('go').onclick = find;
 $('reset').onclick = () => {
   const { b, i } = items[cur], original = copy(BUILDINGS.find(x => x.name === b.name));
@@ -496,5 +547,6 @@ $('reset').onclick = () => {
   rules = defaultRules(); save(); draw(); find();
 };
 const start = decodeURIComponent(location.hash.slice(1));
-if (start === 'level-up') openPlan(); else choose(Math.max(0, items.findIndex(x => x.i.name === start)));
+if (start === 'level-up' || shared) openPlan(); else choose(Math.max(0, items.findIndex(x => x.i.name === start)));
+if (firstVisit && !linked) welcome();
 </script></body></html>

@@ -198,6 +198,19 @@ const twoForge = { ...forge, deckSize: 2, stars: [50], bonus: { kind: 'none', v:
 assert.equal(E.simulate(twoForge, only, rules, 500).atLeast[0], 0);
 const boosted = E.simulate({ ...twoForge, boost: 2 }, only, rules, 5000).atLeast[0];
 assert.ok(boosted > 0.45 && boosted < 0.55, 'boost ' + boosted);
+// Setup links
+{
+  const mine = JSON.parse(JSON.stringify(BUILDINGS)); mine.forEach(b => { b.level = 20; b.cards.forEach(c => { c.own = c.level; c.max = E.copiesAt(c, 20); }); });
+  mine[1].level = 9; mine[1].cards.forEach(c => { c.max = E.copiesAt(c, 9); }); mine[0].cards[1].own = 9; mine[0].cards[1].max = 3;
+  const text = E.packSetup(mine, { 'Salted Raisin|1': 10, 'Herb Tray|4': 0 }), back = E.unpackSetup(text, BUILDINGS);
+  assert.match(text, /^[\w.-]+$/); // nothing a chat app would cut or escape
+  mine.forEach(b => { assert.equal(back.buildings[b.name].level, b.level); b.cards.forEach(c => assert.deepEqual(back.buildings[b.name].cards[c.kind], { own: c.own, max: c.max })); });
+  assert.deepEqual(back.made, { 'Salted Raisin|1': 10 });
+  for (const bad of ['', 'end', text.slice(0, -1), text.slice(0, 60), 'nonsense_end']) assert.equal(E.unpackSetup(bad, BUILDINGS), null);
+  const wild = E.unpackSetup(text.replace('cut9x3', 'cut99x99').replace('kitchen20', 'kitchen0'), BUILDINGS).buildings.Kitchen;
+  assert.deepEqual([wild.level, wild.cards.cut], [1, { own: 9, max: 12 }]);
+  BUILDINGS.forEach(b => b.items.forEach(i => assert.equal(Object.keys(E.unpackSetup(E.packSetup(mine, { [i.name + '|4']: 3 }), BUILDINGS).made)[0], i.name + '|4')));
+}
 // Level up plan, with made-up odds
 (async () => {
   const p = { 'Pinkroot Stew': 0.5, 'Frost Dagger': 0, 'Cool Candied Skewer': 0 };

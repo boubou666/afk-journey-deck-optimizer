@@ -1,27 +1,13 @@
-// Rules the card texts leave open. Each can be switched on the page.
+// Card rules were checked against real crafts and against the odds the Yaphalla Community published for about 35 decks (see test.js).
+// These are the ones still open. Each can be switched on the page.
 const RULES = {
-  slowRetriggers: { in: 'Kitchen', on: true, label: 'Slow Cook also reacts to Heat Control retriggers' },
-  slowPassive: { in: 'Kitchen', on: false, label: 'Slow Cook works even before it is flipped' },
-  fermentStacks: { in: 'Kitchen', on: false, label: 'Two Ferments add up (at least 4 retriggers)' },
-  heatChains: { in: 'Kitchen', on: false, label: 'A Heat Control retrigger can retrigger again' },
-  extraRepeatsAll: { in: 'Kitchen', on: true, label: 'The deck bonus repeats the whole card, not just one hit' },
-  banquetStreak: { in: 'Kitchen', on: true, label: 'Banquet continues a streak (for Cut and Exact Cook)' },
-  bonusFirst: { in: 'Kitchen', on: false, label: 'End-of-production dish bonuses apply before Bake and Exact Cook' },
+  extraRepeatsAll: { in: 'Kitchen', on: false, label: 'Midnight Tea: an extra trigger repeats the whole card, not just one hit' },
   bakeLast: { in: 'Kitchen', on: false, label: 'Bake always resolves after Exact Cook (otherwise flip order)' },
-  artisanRepeatsAll: { in: 'Forge', on: false, label: 'The deck bonus repeats all triggers of an Artisan card (otherwise it adds just one)' },
-  expertEnhances: { in: 'Forge', on: false, label: "Forge Expert's bonus counts as a card enhancing effect (for Soulbind and Pyroburst)" },
-  expertPerTrigger: { in: 'Forge', on: true, label: "Extra triggers of Forge Expert also raise later Forge Experts again" },
-  multiStacks: { in: 'Forge', on: true, label: 'Two Multi-Forges in a row both boost the same Artisan card (otherwise one card each)' },
-  overchargeDoubles: { in: 'Alchemy Workshop', on: false, label: 'Overcharge also redirects the points gained from Crystallize' },
-  drainOnPassive: { in: 'Alchemy Workshop', on: true, label: 'Flipping Fuse, Reversal, Harmonia or Overcharge counts as a card effect triggered (for Overload and Enchant)' },
+  expertIsForge: { in: 'Forge', on: false, label: 'Item bonuses for "Forge" cards also apply to Forge Expert' },
   doubleLosses: { in: 'Alchemy Workshop', on: true, label: '"Effects on highest color are doubled" also doubles its losses' },
   doubleDistill: { in: 'Alchemy Workshop', on: true, label: '"Effects on highest color are doubled" turns Distill into x4 (otherwise x3)' },
-  unseenTypes: { in: 'Forge', on: true, label: '"Unseen card" means a card type not flipped yet (otherwise any card not flipped yet)' },
-  expertIsForge: { in: 'Forge', on: false, label: 'Item bonuses for "Forge" cards also apply to Forge Expert' },
-  sameEffectCounts: { in: 'Forge', on: true, label: 'Two copies of the same card count as 2 effects for Pyroburst' },
 };
 const ALCHEMY = new Set(['ingredients', 'grind', 'distill', 'crystallize', 'overload', 'enchant', 'fuse', 'reversal', 'conflux', 'harmonia', 'overcharge']);
-const ALCHEMY_PASSIVE = new Set(['fuse', 'reversal', 'harmonia', 'overcharge']);
 const ARTISAN = new Set(['expert', 'forge', 'pyro']);
 // Dish bonuses; v holds the default numbers.
 const BONUSES = {
@@ -66,52 +52,58 @@ function play(item, order, rules, rng = Math.random) {
   const addAll = n => { for (let i = 0; i < pts.length; i++) pts[i] += n; };
   const pts = Array(item.colors).fill(item.start ?? 1), end = []; // the game starts every color at 1
   const color = () => Math.floor(rng() * pts.length);
-  const slowTotal = order.reduce((s, c) => s + (c.kind === 'slow' ? c.v.points : 0), 0);
-  let slow = rules.slowPassive ? slowTotal : 0;
+  let slow = 0;
+  const slowOnes = []; // Slow Cook 1 only affects one random color
   let ferment = 0, cuts = 0, last = null, prevKey = null, streak = 0, best = 0, heats = 0;
 
-  const heatHit = (c, isRetrigger) => {
+  const heatHit = c => {
     pts[color()] += c.v.points;
     heats++;
-    if (!isRetrigger || rules.slowRetriggers) addAll(slow);
+    addAll(slow); for (const s of slowOnes) pts[color()] += s.v.points;
   };
   const cutHit = c => {
     const target = bonus === 'cutLowest' ? pts.indexOf(Math.min(...pts)) : color();
     pts[target] += bonus === 'cutMax' ? c.v.max : c.v.min + Math.floor(rng() * (c.v.max - c.v.min + 1));
   };
 
-  // Forge state. applied counts how often each enhancing effect is active on Artisan cards.
-  let heatUp = 0, reforge = 0, expertBonus = 0, multis = [], forges = 0, artisanHits = 0;
+  // Forge state. charges = Artisan cards left for each Charge, multis = Multi-Forges waiting for the next Artisan card, allMultis = extra triggers of all flipped so far.
+  let heatUp = 0, reforge = 0, expertBonus = 0, multis = [], allMultis = 0, charges = [], forges = 0, artisanHits = 0;
   const seen = new Set();
-  const applied = { heatUp: 0, charge: 0, expert: 0 }, enhancers = [];
   const enhance = c => {
     if (c.kind === 'heatUp') heatUp += c.v.points;
-    else if (c.kind === 'reforge') { reforge += c.v.points; return; } // no enhancing effect: real crafts show it never helps Pyroburst
-    else if (c.kind === 'expert') expertBonus += c.v.bonus;
-    else if (c.kind === 'multi') { multis.push(c.v.times); return; }
-    applied[c.kind]++;
+    else if (c.kind === 'reforge') reforge += c.v.points;
+    else if (c.kind === 'multi') { multis.push(c.v.times); allMultis += c.v.times; }
+    else if (c.kind === 'charge') charges.push(c.v.cards ?? Infinity); // Charge 1 and 2 only last for a few Artisan cards
   };
   const artisan = (c, extra) => {
-    const used = rules.multiStacks ? multis.splice(0) : multis.splice(0, 1);
-    const counts = [applied.heatUp, applied.charge, used.length];
-    if (rules.expertEnhances && c.kind === 'expert') counts.push(applied.expert);
-    const effects = counts.reduce((s, n) => s + (rules.sameEffectCounts ? n : Math.min(n, 1)), 0);
+    const used = multis.splice(0);
+    // Two copies of a card count as one effect. Real crafts: Reforge is no enhancing effect.
+    const effects = (heatUp > 0) + (charges.length > 0) + (used.length > 0);
     let hits = 1 + used.reduce((a, b) => a + b, 0);
     if (c.kind === 'pyro' && effects >= c.v.effects) hits += c.v.times;
-    if (extra || (bonus === 'enhanced' && effects >= bv.cards)) hits += rules.artisanRepeatsAll ? hits : 1;
-    const points = c.v.points + heatUp + (c.kind === 'expert' ? expertBonus : 0);
+    if (extra || (bonus === 'enhanced' && effects >= bv.cards)) hits++;
+    const points = c.v.points + heatUp;
     const isForge = c.kind === 'forge' || (rules.expertIsForge && c.kind === 'expert');
-    const all = applied.charge > 0 || (bonus === 'forgeAll' && isForge && forges < bv.cards);
+    const all = charges.length > 0 || (bonus === 'forgeAll' && isForge && forges < bv.cards);
+    charges = charges.map(n => n - 1).filter(n => n > 0);
     if (isForge) forges++;
     artisanHits += hits;
     for (let i = 0; i < hits; i++) {
-      if (all) addAll(points); else pts[color()] += points;
+      const p = points + (c.kind === 'expert' ? expertBonus : 0);
+      if (all) addAll(p); else pts[color()] += p;
       addAll(reforge);
+      if (c.kind === 'expert') expertBonus += c.v.bonus; // every hit raises the next one, extra hits included
     }
-    if (c.kind === 'expert') for (let i = 0; i < (rules.expertPerTrigger ? hits : 1); i++) enhance(c);
+  };
+
+  // Soulbind is a hit of its own: it gets Heat Up, Forge Expert's bonus and Charge, and repeats every Multi-Forge flipped so far without using it up.
+  const soulbind = (c, extra) => {
+    const p = c.v.points + heatUp + expertBonus;
+    for (let i = 0; i < 1 + allMultis + (extra ? 1 : 0); i++) if (charges.length) addAll(p); else pts[color()] += p;
   };
 
   // Alchemy state. drain = points every color loses per later card effect.
+  const strays = []; // the same, but for one random color (Overload 1, Enchant 1)
   let drain = 0, harmonia = false, chargedUntil = -1, chargeMult = 1;
   // reversal = how many times over the prevented loss is added to the highest color (0 = no Reversal yet).
   const strength = c => c ? c.v.mult || 1 : 0;
@@ -133,15 +125,21 @@ function play(item, order, rules, rng = Math.random) {
     for (let i = 0; i < pts.length; i++) if (!reversal || (i !== lo && i !== hi)) lose(i, i === hi ? fromHigh : n);
     if (reversal) gain(hi, n * reversal);
   };
+  const loseOne = n => {
+    const lo = lowest(), i = harmonia ? highest() : color();
+    if (reversal && !harmonia && i === lo) gain(highest(), n * reversal);
+    else lose(i, rules.doubleLosses && i === highest() ? n * twice : n);
+  };
+  const drains = c => { if (c.v.single) strays.push(c.v.cost); else drain += c.v.cost; };
   const alchemy = (c, at) => {
     const v = c.v;
-    if (rules.drainOnPassive || !ALCHEMY_PASSIVE.has(c.kind)) loseAll(drain); // losses come before the card's own effect
+    loseAll(drain); strays.forEach(loseOne); // losses come before the card's own effect
     if (c.kind === 'ingredients') { const hi = highest(), lo = lowest(); gain(hi, v.points); if (reversal) gain(hi, v.cost * reversal); else lose(lo, v.cost); }
     else if (c.kind === 'grind') { const hi = highest(); gainLowest(v.points, at); if (v.cost) lose(hi, rules.doubleLosses ? v.cost * twice : v.cost); }
     else if (c.kind === 'distill') pts[highest()] *= twice === 1 ? v.mult : rules.doubleDistill ? v.mult * 2 : 1 + (v.mult - 1) * 2;
-    else if (c.kind === 'crystallize') { if (rules.overchargeDoubles) gainLowest(pts[lowest()] * (v.mult - 1), at); else pts[lowest()] *= v.mult; }
-    else if (c.kind === 'overload') { gain(highest(), v.points); drain += v.cost; }
-    else if (c.kind === 'enchant') { gainLowest(v.points, at); drain += v.cost; }
+    else if (c.kind === 'crystallize') { if (at <= chargedUntil) pts[highest()] *= v.mult * chargeMult; else pts[lowest()] *= v.mult; } // with Overcharge it multiplies the highest instead, x8 at level 2
+    else if (c.kind === 'overload') { gain(highest(), v.points); drains(c); }
+    else if (c.kind === 'enchant') { gainLowest(v.points, at); drains(c); }
     else if (c.kind === 'fuse') end.push(c);
     else if (c.kind === 'reversal') reversal = strength(c);
     else if (c.kind === 'conflux') { const hi = highest(), lo = lowest(); gain(hi, pts[lo] * v.percent / 100); }
@@ -156,7 +154,7 @@ function play(item, order, rules, rng = Math.random) {
     if (bonus === 'flipLowest') pts[lowest()] += bv.points;
     const flipped = order[at];
     const c = flipped.kind === 'banquet' ? last : flipped;
-    const key = flipped.kind === 'banquet' && !rules.banquetStreak ? 'banquet' : c && c.kind;
+    const key = c && c.kind; // Banquet continues a streak
     streak = key && key === prevKey ? streak + 1 : 1;
     prevKey = key;
     best = Math.max(best, key ? streak : 0);
@@ -166,55 +164,51 @@ function play(item, order, rules, rng = Math.random) {
 
     const firstOfType = !seen.has(c.kind);
     seen.add(c.kind);
-    const extra = (bonus === 'expertExtra' && c.kind === 'expert' && rng() * 100 < bv.chance) || (bonus === 'first' && at < bv.cards) || (bonus === 'extra' && rng() * 100 < bv.chance) || (bonus === 'unseen' && (firstOfType || !rules.unseenTypes));
+    const extra = (bonus === 'expertExtra' && c.kind === 'expert' && rng() * 100 < bv.chance) || (bonus === 'first' && at < bv.cards) || (bonus === 'extra' && rng() * 100 < bv.chance) || (bonus === 'unseen' && firstOfType);
     for (let t = 0; t < (extra ? 2 : 1); t++) {
       const single = t === 1 && !rules.extraRepeatsAll;
       if (c.kind === 'heat') {
-        heatHit(c, false);
+        heatHit(c);
         if (single) continue;
-        let re = rules.heatChains ? ferment : 0; // chained: the guaranteed retriggers come first, then the chance goes on
-        while (rng() * 100 < c.v.chance && re < 50) { re++; if (!rules.heatChains) break; }
-        re = Math.max(re, ferment);
-        for (let i = 0; i < re; i++) heatHit(c, true);
+        let re = ferment; // the guaranteed retriggers come first, then every retrigger can lead to another
+        while (rng() * 100 < c.v.chance && re < 50) re++;
+        for (let i = 0; i < re; i++) heatHit(c);
       } else if (c.kind === 'cut') {
         for (let i = 0; i < (single ? 1 : 1 + cuts * (c.v.extra ?? 1)); i++) cutHit(c);
       } else if (c.kind === 'season') pts[color()] *= c.v.mult;
-      else if (c.kind === 'slow') { if (!rules.slowPassive) slow += c.v.points; }
-      else if (c.kind === 'ferment') ferment = rules.fermentStacks ? ferment + c.v.times : Math.max(ferment, c.v.times);
+      else if (c.kind === 'slow') { if (c.v.single) slowOnes.push(c); else slow += c.v.points; }
+      else if (c.kind === 'ferment') ferment = Math.max(ferment, c.v.times);
       else if (ARTISAN.has(c.kind)) { artisan(c, extra); break; } // handles the extra trigger itself
       else if (ALCHEMY.has(c.kind)) {
         const times = (bonus === 'ingredientsExtra' && c.kind === 'ingredients') || (bonus === 'grindExtra' && c.kind === 'grind') ? 1 + bv.times : 1;
         for (let t = 0; t < times; t++) alchemy(c, at);
       }
       else if (c.kind === 'sharpen') {
-        const coming = order.slice(at + 1).map(x => x.kind);
-        const unseen = rules.unseenTypes ? new Set(coming.filter(k => !seen.has(k))).size : coming.length;
+        const unseen = new Set(order.slice(at + 1).map(x => x.kind).filter(k => !seen.has(k))).size; // card types not flipped yet
         for (let i = 0; i < unseen; i++) pts[color()] += c.v.points;
       }
-      else if (c.kind === 'soulbind') { pts[color()] += c.v.points; enhancers.forEach(enhance); }
+      else if (c.kind === 'soulbind') { soulbind(c, extra); break; }
       else if (c.kind === 'bake' || c.kind === 'exact') { if (c.v.points) pts[color()] += c.v.points; end.push(c); }
       else { if (c.kind === 'charge' && c.v.points) pts[color()] += c.v.points; enhance(c); }
     }
-    if (['heatUp', 'charge', 'multi'].includes(c.kind) || (c.kind === 'expert' && rules.expertEnhances)) enhancers.push(c);
-    if (c.kind === 'cut') cuts = key === 'banquet' ? 0 : cuts + 1;
-    if (bonus === 'streak' && streak === bv.times) addAll(bv.points); // once per streak
+    if (c.kind === 'cut') cuts++;
   }
   const dishBonus = () => {
     const low = Math.min(...pts), high = Math.max(...pts);
     if (bonus === 'lower') pts.fill(low);
+    if (bonus === 'streak' && best >= bv.times) addAll(bv.points);
     if (bonus === 'gap' && high - low < bv.gap) addAll(bv.points);
     if (bonus === 'artisanCount' && artisanHits >= bv.times) addAll(bv.points);
     if (bonus === 'outputRatio' && high > low * bv.ratio) pts[0] *= bv.mult; // multiplies the final product
     if (bonus === 'heatCount' && heats >= bv.times) addAll(bv.points);
   };
-  if (rules.bonusFirst) dishBonus();
   if (rules.bakeLast) end.sort((a, b) => (a.kind === 'bake') - (b.kind === 'bake'));
   for (const c of end) {
     if (c.kind === 'bake') pts.fill(pts.reduce((a, b) => a + b, 0) / pts.length);
     else if (c.kind === 'fuse') { if (Math.max(...pts) - Math.min(...pts) < c.v.gap) addAll(c.v.points); }
     else if (best >= c.v.row) pts[color()] *= c.v.mult;
   }
-  if (!rules.bonusFirst) dishBonus();
+  dishBonus();
   return pts;
 }
 
@@ -242,15 +236,22 @@ function simulate(item, counts, rules, runs, rng = Math.random) {
 // Search passes: simulate every deck a little, then only the best ones more.
 const PASSES = [{ runs: 300, keep: 250 }, { runs: 2000, keep: 20 }, { runs: 40000, keep: 10 }];
 
-// Switches a card to another of its levels; base is the untouched card from items.js.
-function setLevel(card, base, level) {
-  const step = (base.next || []).find(n => n.level === level) || base;
-  card.level = step.level; card.text = step.text || base.text; card.v = { ...step.v };
+// Switches a card to another of its levels.
+function setLevel(card, level) {
+  const step = card.levels[level - 1];
+  card.level = level; card.text = step.text || card.base; card.v = { ...step.v };
 }
 
-// The level a card can reach from the given one by only spending materials.
-function spendTo(card, level) {
-  for (;;) { const n = (card.next || []).find(x => x.level > level); if (!n || !n.need.spend) return level; level = n.level; }
+// A building starts at level 1 and ends at 20. Its level decides how many copies of a card you have and how far you can level it.
+const TOP = 20;
+const copiesAt = (card, lab = TOP) => { let n = 0; for (const [at, c] of Object.entries(card.copies)) if (lab >= at) n = c; return n; };
+const levelAt = (card, lab = TOP) => card.levels.filter(l => !l.at || l.at <= lab).at(-1).level;
+const nextLevel = (card, lab = TOP) => card.level < levelAt(card, lab) ? card.levels[card.level] : undefined;
+
+// The level a card can reach from the given one by only using up materials.
+function spendTo(card, level, lab = TOP) {
+  while (level < levelAt(card, lab) && card.levels[level].need.spend) level++;
+  return level;
 }
 
 // Quick search for the best chance to reach one star level. Yields between decks, so a page can stay responsive.
@@ -272,18 +273,19 @@ function finish(search) { let s; do s = search.next(); while (!s.done); return s
 // odds(item, cards, goal) resolves to { p, counts }, or null to stop. made holds crafts already done, by 'item|stars'.
 const REACH = 0.001; // below this chance a recipe counts as out of reach
 async function levelPlan(buildings, made, odds, onStep = () => {}) {
-  const decks = buildings.map(b => ({ name: b.name, items: b.items, cards: JSON.parse(JSON.stringify(b.cards)) })), steps = [];
-  for (const b of decks) for (const c of b.cards) if (c.next) { const to = spendTo(c, c.level); if (to > c.level) setLevel(c, c, to); }
+  const decks = buildings.map(b => ({ name: b.name, level: b.level ?? TOP, items: b.items, cards: JSON.parse(JSON.stringify(b.cards)) })), steps = [];
+  for (const b of decks) for (const c of b.cards) { const to = spendTo(c, c.level, b.level); if (to > c.level) setLevel(c, to); }
   const crafts = (left, p) => !left ? 0 : p >= REACH ? left / p : Infinity;
   for (;;) {
     const groups = {};
     for (const b of decks) for (const card of b.cards) {
-      const n = (card.next || []).find(x => x.level > card.level);
+      const n = nextLevel(card, b.level);
       if (!n) continue;
       const key = n.need.item + '|' + n.need.stars, home = decks.find(x => x.items.some(i => i.name === n.need.item));
       const g = groups[key] ??= { key, home, item: home.items.find(i => i.name === n.need.item), stars: n.need.stars, count: 0, gain: 0, unlocks: [] };
-      g.count = Math.max(g.count, n.need.count); g.gain += n.gain || 0;
-      g.unlocks.push({ building: b.name, name: card.name, from: card.level, to: n.level, then: spendTo(card, n.level), gain: n.gain || 0 });
+      const then = spendTo(card, n.level, b.level), gain = card.levels.slice(card.level, then).reduce((s, l) => s + (l.gain || 0), 0);
+      g.count = Math.max(g.count, n.need.count); g.gain += gain;
+      g.unlocks.push({ building: b.name, name: card.name, from: card.level, to: n.level, then, gain });
     }
     const list = Object.values(groups);
     const found = await Promise.all(list.map(g => odds(g.item, g.home.cards, g.stars - 1)));
@@ -297,11 +299,26 @@ async function levelPlan(buildings, made, odds, onStep = () => {}) {
     if (!open.length) return { steps, stuck: list };
     // An upgrade that brings another recipe within reach is worth part of that one too.
     const ahead = [];
+    // Some cards only pay off a few levels later (Grind 8), so a step also counts for the best stretch of levels it starts.
+    const chains = await Promise.all(open.flatMap(g => g.unlocks.map(async u => {
+      const b = decks.find(x => x.name === u.building), card = b.cards.find(c => c.name === u.name);
+      const later = await Promise.all(card.levels.slice(u.then, levelAt(card, b.level)).map(async l => {
+        if (l.need.spend) return { crafts: 0, gain: l.gain || 0 };
+        const home = decks.find(x => x.items.some(i => i.name === l.need.item)), r = await odds(home.items.find(i => i.name === l.need.item), home.cards, l.need.stars - 1);
+        return r && { crafts: crafts(Math.max(0, l.need.count - (made[l.need.item + '|' + l.need.stars] || 0)), r.p), gain: l.gain || 0 };
+      }));
+      return { g, later };
+    })));
+    if (chains.some(c => c.later.includes(null))) return null;
+    for (const { g, later } of chains) {
+      let gain = g.gain, cost = g.crafts;
+      for (const l of later) { gain += l.gain; cost += l.crafts; g.score = Math.max(g.score, gain / Math.max(1, cost)); }
+    }
     for (const far of list.filter(g => g.crafts === Infinity)) for (const g of open) {
       const mine = g.unlocks.filter(u => u.building === far.home.name);
       if (!mine.length) continue;
       const cards = JSON.parse(JSON.stringify(far.home.cards));
-      for (const u of mine) { const c = cards.find(x => x.name === u.name); setLevel(c, c, u.then); }
+      for (const u of mine) { const c = cards.find(x => x.name === u.name); setLevel(c, u.then); }
       ahead.push(odds(far.item, cards, far.stars - 1).then(r => ({ r, g, far })));
     }
     for (const { r, g, far } of await Promise.all(ahead)) {
@@ -309,7 +326,7 @@ async function levelPlan(buildings, made, odds, onStep = () => {}) {
       g.score = Math.max(g.score, (g.gain + far.gain) / Math.max(1, g.crafts + crafts(far.left, r.p)));
     }
     const best = open.sort((a, b) => b.score - a.score || a.crafts - b.crafts)[0];
-    for (const u of best.unlocks) { const c = decks.find(b => b.name === u.building).cards.find(x => x.name === u.name); setLevel(c, c, u.then); }
+    for (const u of best.unlocks) { const c = decks.find(b => b.name === u.building).cards.find(x => x.name === u.name); setLevel(c, u.then); }
     steps.push({ ...best, home: best.home.name });
     onStep(steps);
   }
@@ -319,6 +336,6 @@ async function levelPlan(buildings, made, odds, onStep = () => {}) {
 const metric = (r, goal) => goal === 'stars' ? r.avgStars : goal === 'mean' ? r.mean : r.atLeast[goal];
 const byGoal = goal => (a, b) => metric(b, goal) - metric(a, goal) || b.mean - a.mean;
 
-if (typeof module !== 'undefined') module.exports = { RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric, setLevel, spendTo, levelPlan, bestDeck, finish };
+if (typeof module !== 'undefined') module.exports = { RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric, setLevel, copiesAt, levelAt, nextLevel, spendTo, levelPlan, bestDeck, finish };
 // The page also loads this file as a background worker for the level up plan.
 if (typeof WorkerGlobalScope !== 'undefined') onmessage = e => postMessage(finish(bestDeck(...e.data)));

@@ -14,6 +14,12 @@
   body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; color:var(--ink); font:16px/1.45 "Book Antiqua",Palatino,"Palatino Linotype",Georgia,serif;
     background:var(--paper) repeating-linear-gradient(135deg,#0000 0 5px,#8a7a5a0d 5px 6px) }
   button,select,input { font:inherit; color:inherit } button { cursor:pointer }
+  /* Scrollbars: a dark groove with a gold bar */
+  ::-webkit-scrollbar { width:14px; height:14px } ::-webkit-scrollbar-corner { background:none }
+  ::-webkit-scrollbar-track { margin:6px; border:4px solid #0000; border-radius:8px; background:linear-gradient(90deg,#2b2126,#54434a) padding-box }
+  ::-webkit-scrollbar-thumb { min-height:44px; border:2px solid #0000; border-radius:8px; background:linear-gradient(90deg,#fbebb9,#dcae52 60%,#b98a3c) padding-box; box-shadow:inset 0 0 0 2px #8a5f22 } ::-webkit-scrollbar-thumb:horizontal { background:linear-gradient(#fbebb9,#dcae52 60%,#b98a3c) padding-box }
+  ::-webkit-scrollbar-thumb:hover { background:linear-gradient(90deg,#fff6d4,#e9c46c 60%,#c99a48) padding-box }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width:thin; scrollbar-color:#c99a48 #3b2f35 } }
   :focus-visible { outline:3px solid #2f7fd0; outline-offset:2px }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   header { flex:none; position:relative; z-index:1; color:#fff; background:linear-gradient(#1d1519,var(--dark)); border-bottom:5px solid var(--a); box-shadow:0 3px 0 var(--a2),0 8px 18px #0003 }
@@ -23,8 +29,9 @@
   #tabs button { flex:0 1 auto; min-width:0; border:0; padding:7px 10px 8px; background:none; border-radius:14px 14px 0 0 }
   #tabs img { display:block; width:100%; height:auto; opacity:.62; filter:saturate(.5) } #tabs button:hover img { opacity:.9; filter:none }
   #tabs [aria-pressed=true] { background:linear-gradient(var(--a2),var(--a)) } #tabs [aria-pressed=true] img { opacity:1; filter:drop-shadow(0 2px 2px #0006) }
+  #tabs .lvtab { flex:0 1 192px }
   main { flex:1; min-height:0; width:100%; max-width:1320px; margin:0 auto; padding:0 20px; display:grid; grid-template:minmax(0,1fr)/376px minmax(0,1fr); gap:18px }
-  #picker,#panel { min-height:0; overflow:hidden auto; scrollbar-width:thin; scrollbar-color:#b9ab98 #0000 } #panel { padding:24px 10px 40px 4px }
+  #picker,#panel { min-height:0; overflow:hidden auto; } #panel { padding:24px 10px 40px 4px }
   #picker { display:grid; grid-template-columns:repeat(3,110px); gap:12px; grid-auto-rows:max-content; align-content:start; padding:24px 8px 24px 4px }
   .tile { width:110px; height:159px; flex:none; display:flex; flex-direction:column; border:0; padding:0; background:var(--card); border-radius:16px 16px 20px 6px; overflow:hidden; box-shadow:2px 3px 0 #b9ae9c; transition:transform .12s }
   .tile img { width:110px; height:115px; flex:none; display:block } .tile span { margin:auto; padding:3px 2px 8px; font-size:.82rem; line-height:1.12; font-weight:700 }
@@ -40,13 +47,22 @@
   .odd { display:grid; grid-template-columns:78px 1fr 58px; gap:10px; align-items:center; height:27px } .odd b { text-align:right; font-variant-numeric:tabular-nums }
   .stars { display:inline-flex; vertical-align:-3px } .stars i { width:1.15em; height:1.15em; background:var(--star) center/contain no-repeat; margin-right:-1px }
   .bar-bg { height:10px; border-radius:6px; background:#0007; overflow:hidden; box-shadow:inset 0 0 0 1px #ffffff1f } .bar-fg { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,var(--a),var(--a2)) }
-  .deckbar { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:4px 16px 0; padding:7px 8px 7px 18px; background:#ffffff1c; border-radius:26px; font-size:1.08rem }
+  .deckbar { display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; margin:4px 16px 0; padding:7px 8px 7px 16px; background:#ffffff1c; border-radius:26px; font-size:1.08rem }
   .deckbar>:nth-child(2) { margin-left:auto }
   .rankby { display:flex; flex-wrap:wrap; align-items:center; gap:6px 9px; font-size:.92rem }
   .seg { display:inline-flex; padding:3px; border:1px solid #8d7a5c; border-radius:20px; background:rgba(0,0,0,.25) }
-  .seg button { border:0; border-radius:16px; background:none; color:#d9cfc0; padding:5px 9px; font-size:.88rem; white-space:nowrap; transition:background .15s }
+  .seg button { border:0; border-radius:16px; background:none; color:#d9cfc0; padding:5px 7px; font-size:.88rem; white-space:nowrap; transition:background .15s }
   .seg button:hover { color:#fff; background:#ffffff1a } .seg button[aria-pressed=true] { background:linear-gradient(#f7e3a8,#dfb354); color:#3d2a10; font-weight:700 } .seg [hidden] { display:none }
-  .go { border:0; border-radius:18px; padding:7px 20px; font-weight:700; color:#fff; background:var(--go) } .go:hover { background:#336d3a } .go:disabled { opacity:.6; cursor:wait }
+  .go { position:relative; border:1px solid #8a5f22; border-radius:20px; padding:7px 21px; white-space:nowrap; font-weight:700; color:#3d2a10; text-shadow:0 1px 0 #fff6d4; background:linear-gradient(#fbebb9,#e9c46c 55%,#d6a548); box-shadow:inset 0 0 0 2px #fff3cc,inset 0 0 0 3px #b98a3c,0 2px 0 #8a6a38; transition:filter .15s,transform .1s }
+  .go::before,.go::after { content:""; position:absolute; top:50%; width:6px; height:6px; margin-top:-3px; background:#8a5f22; transform:rotate(45deg) } .go::before { left:9px } .go::after { right:9px }
+  .go:hover { filter:brightness(1.06) } .go:active { transform:translateY(1px) } .go:disabled { filter:saturate(.35); cursor:wait }
+  .stepper { display:inline-flex; align-items:center; padding:3px; border:1px solid #1d1519; border-radius:18px; color:#f8efdf; background:linear-gradient(#2b2126,#4a3c43); box-shadow:0 0 0 1px var(--gold),0 2px 0 1px #b9ae9c }
+  .stepper button { flex:none; display:grid; place-items:center; width:26px; height:26px; padding:0; border:1px solid #8a5f22; border-radius:50%; font-weight:700; line-height:1; color:#3d2a10; background:linear-gradient(#fbebb9,#dcae52) } .stepper button:hover { filter:brightness(1.08) } .stepper button:disabled { filter:grayscale(.9) brightness(.7); cursor:default }
+  .stepper input,.stepper .val { width:48px; height:26px; border:0; padding:0; background:none; color:inherit; text-align:center; font-weight:700; line-height:26px; font-variant-numeric:tabular-nums } .stepper .val { width:auto; min-width:74px; padding:0 6px; white-space:nowrap } .stepper .val small { font-weight:400; color:#cdbfae }
+  .stepper.wide input { width:84px }
+  .pick { appearance:none; max-width:100%; height:34px; padding:0 36px 0 16px; border:1px solid #1d1519; border-radius:18px; color:#f8efdf; font-weight:700; box-shadow:0 0 0 1px var(--gold),0 2px 0 1px #b9ae9c; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e8c987' stroke-width='2'/%3E%3C/svg%3E") right 14px center/12px 8px no-repeat,linear-gradient(#2b2126,#4a3c43) } .pick option { background:#fffdf7; color:var(--ink) }
+  .labs { display:flex; flex-wrap:wrap; gap:10px 26px; align-items:center; margin:0 0 16px } .labs label { display:flex; align-items:center; gap:9px }
+  @media (max-width:760px) { #labs { display:grid; grid-template-columns:max-content max-content; gap:10px 14px } #labs label { display:contents } }
   #slots { display:flex; flex-wrap:wrap; gap:10px 12px; padding:18px 20px 8px; min-height:116px } #slots img { width:92px; height:auto; filter:drop-shadow(3px 3px 0 #0007) }
   .slot { width:88px; height:84px; margin:2px; border:2px solid #7a6871; border-radius:16px 16px 12px 12px; background:linear-gradient(#a08c96,#a08c96) center/30px 7px no-repeat,linear-gradient(#a08c96,#a08c96) center/7px 30px no-repeat,#463840 }
   #nums { margin:0; padding:2px 20px 4px; min-height:1.6em; font-size:.93rem; color:#dccfc4 } #status { margin:0; padding:0 20px 14px; font-size:.9rem; color:#c5b6bc }
@@ -59,37 +75,35 @@
   .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(196px,1fr)); gap:14px }
   .card { background:var(--card); border-radius:16px 16px 20px 6px; padding:12px 14px 14px; text-align:center; box-shadow:3px 4px 0 #b9ae9c; display:flex; flex-direction:column; align-items:center }
   .card img { width:96px } .card strong { font-size:1.1rem; margin-top:2px } .card p { margin:3px 0 10px; font-size:.9rem; line-height:1.3; color:var(--mute) }
-  .lv { display:flex; gap:4px; margin:5px 0 2px } .lv button { border:1px solid #b9ab98; border-radius:12px; background:none; padding:2px 11px; font-size:.86rem } .lv [aria-pressed=true] { background:var(--go); border-color:var(--go); color:#fff; font-weight:700 }
-  .need { border:0; background:none; padding:3px 0; font-size:.84rem; line-height:1.25; color:#7a4a12; text-decoration:underline; text-underline-offset:2px } .need.spend { text-decoration:none } #boost { margin:0 0 12px } #boost[hidden] { display:none } #boost .alt { margin:0 0 0 4px; padding:4px 14px }
+  .lv { margin:6px 0 4px }
+  .need { border:0; background:none; padding:3px 0; font-size:.84rem; line-height:1.25; color:#7a4a12; text-decoration:underline; text-underline-offset:2px } .need.spend { text-decoration:none }
   #boost2 { display:inline-flex; align-items:center; gap:8px; padding:4px 14px 4px 5px; border:1px solid #8d7a5c; border-radius:20px; background:rgba(0,0,0,.25); color:#d9cfc0; transition:background .15s, box-shadow .15s }
   #boost2 b { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#5b4f55; color:#e9dfd0; font-size:.85rem }
   #boost2:hover { border-color:#e8c877 }
   #boost2[aria-pressed=true] { background:linear-gradient(#f7e3a8,#dfb354); border-color:#fff0c2; color:#3d2a10; font-weight:700; box-shadow:0 0 12px rgba(240,200,100,.55) }
   #boost2[aria-pressed=true] b { background:#7a4a12; color:#ffeeb8 }
   .bar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:end } .card .bar { justify-content:center; margin-top:auto; gap:8px }
-  label.f { display:grid; gap:2px; font-size:.84rem; color:var(--mute); min-width:0; max-width:100%; text-align:left }
-  .f input,.f select { background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:5px 8px; max-width:100%; font-size:1rem } .f input { width:104px } .card .f input { width:70px }
+  .f { display:grid; justify-items:start; gap:4px; gap:2px; font-size:.84rem; color:var(--mute); min-width:0; max-width:100%; text-align:left }
+  .card .f { justify-items:center }
   details { background:var(--card); border-radius:12px 12px 16px 4px; box-shadow:2px 2px 0 #c9bfae; margin-top:10px } summary { cursor:pointer; padding:11px 16px; font-weight:700; font-size:1.05rem } details>div { padding:2px 16px 16px }
   .rules label { display:flex; gap:10px; padding:4px 0; cursor:pointer }
-  .rules input { appearance:none; position:relative; width:36px; height:20px; flex:none; margin:2px 0 0; border-radius:10px; background:#b9ab98; cursor:pointer; transition:background .15s }
+  .rules input { appearance:none; position:relative; width:36px; height:20px; flex:none; margin:2px 0 0; border-radius:10px; background:#4a3c43; box-shadow:inset 0 0 0 1px var(--gold),0 1px 0 #b9ae9c; cursor:pointer; transition:background .15s }
   .rules input::after { content:''; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fffdf7; box-shadow:0 1px 2px #0005; transition:transform .15s }
-  .rules input:checked { background:var(--go) } .rules input:checked::after { transform:translateX(16px) }
+  .rules input:checked { background:linear-gradient(#f0d58c,#d6a548) } .rules input:checked::after { transform:translateX(16px) }
   .f select, .f select::picker(select) { appearance:base-select }
   .f select { border-radius:16px; padding:6px 14px; align-items:center } .f select::picker(select) { border:1px solid var(--line); border-radius:12px; background:var(--card); padding:5px; box-shadow:2px 5px 14px #0004 }
   .f option { border-radius:8px; padding:6px 10px } .f option:hover, .f option:focus { background:#fff0d2 } .f option:checked { background:var(--go); color:#fff }
-  .alt { margin-top:18px; border:2px solid #b9ab98; border-radius:20px; background:none; padding:7px 18px }
-  #tabs .lvtab { flex:none; align-self:end; padding:7px 10px 8px } .lvtab span { display:block; padding:3px 16px 5px; border:3px solid #54434a; border-radius:12px; background:#2f262b; color:#fff; font-size:1.25rem; line-height:1.3; font-style:italic; font-weight:700; opacity:.62; white-space:nowrap }
-  .lvtab span::first-letter { font-size:1.35em; color:var(--gold) } .lvtab:hover span,.lvtab[aria-pressed=true] span { opacity:1 }
-  .planning { --a:#2f6b35; --a2:#8cc06a } .planning #picker,.planning #panel { display:none } #plan { display:none; grid-column:1/-1; min-height:0; overflow:hidden auto; scrollbar-width:thin; scrollbar-color:#b9ab98 #0000; padding:6px 10px 40px 4px } .planning #plan { display:block }
+  .alt { margin-top:18px; border:1px solid #1d1519; border-radius:20px; color:#f8efdf; background:linear-gradient(#54434a,#2b2126); box-shadow:inset 0 0 0 2px #2b2126,inset 0 0 0 3px var(--gold),0 2px 0 #b9ae9c; padding:8px 22px }
+  .planning { --a:#2f6b35; --a2:#8cc06a } .planning #picker,.planning #panel { display:none } #plan { display:none; grid-column:1/-1; min-height:0; overflow:hidden auto;; padding:6px 10px 40px 4px } .planning #plan { display:block }
   #plan p { margin:0 0 14px; max-width:75ch } #plan .small { font-size:.9rem; color:var(--mute) }
   #steps,#stuck { display:grid; gap:12px }
   .step { display:grid; grid-template-columns:34px 88px minmax(0,1.5fr) minmax(0,1fr) auto; gap:8px 16px; align-items:center; background:var(--card); border-radius:16px 16px 20px 6px; box-shadow:3px 4px 0 #b9ae9c; padding:12px 16px }
-  .step>.no { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--go); color:#fff; font-weight:700 } .far>.no { background:#9a8d86 }
+  .step>.no { position:relative; z-index:0; width:34px; height:34px; display:grid; place-items:center; color:#f7e3a8; font-weight:700 } .step>.no::before { content:""; position:absolute; z-index:-1; inset:4px; transform:rotate(45deg); border:1px solid #1d1519; border-radius:5px; background:linear-gradient(135deg,#54434a,#2b2126); box-shadow:inset 0 0 0 2px var(--gold),0 0 0 1px var(--gold) } .far>.no { filter:grayscale(.8) }
   .step .art { border:0; padding:0; background:none; border-radius:12px; overflow:hidden; width:88px } .step .art img { width:88px; display:block } .step .art:hover { box-shadow:0 0 0 3px var(--gold) }
   .step h3 { margin:0; font-size:1.1rem; line-height:1.25 } .step .how { margin:2px 0 7px; font-size:.93rem; color:var(--mute) } .step .how b { color:var(--ink) }
   .unl { display:grid; gap:6px } .unl>div { display:flex; gap:10px; align-items:center; font-size:.93rem; line-height:1.25 } .unl img { width:46px } .unl small { display:block; color:var(--mute); font-size:.85rem }
-  .act { display:grid; gap:8px; justify-items:end } .act .made { display:flex; align-items:center; gap:7px; font-size:.9rem; color:var(--mute) } .act input { width:56px; text-align:center; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); padding:4px }
-  #mylevels { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:8px } #mylevels>div { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:12px; padding:6px 12px; box-shadow:2px 2px 0 #c9bfae } #mylevels img { width:42px } #mylevels .lv { margin:0 0 0 auto }
+  .act { display:grid; grid-template-columns:auto max-content 1.9em; gap:10px 8px; align-items:center; font-size:.9rem; color:var(--mute) } .act .made { display:contents } .act .go { grid-column:2; font-size:1rem }
+  #mylevels { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:8px } #mylevels>div { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:12px; padding:6px 12px; box-shadow:2px 2px 0 #c9bfae } #mylevels img { width:42px } #mylevels .lv { margin:0 0 0 auto } #mylevels>.locked,.card.locked { opacity:.6 }
   @media (max-width:1080px) { .step { grid-template-columns:34px 88px minmax(0,1fr) auto } .step .unl { grid-column:3; grid-row:2 } .step .act { grid-column:4; grid-row:1/3 } }
   @media (max-width:1080px) { .top { grid-template-columns:1fr } main { grid-template-columns:254px minmax(0,1fr) } #picker { grid-template-columns:repeat(2,110px) } }
   @media (max-width:760px) {
@@ -100,9 +114,9 @@
     .alt-deck { grid-template-columns:18px minmax(0,1fr); padding:9px 10px } .alt-odds { grid-column:2 } .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px } .card { padding:10px 8px 12px }
   }
   @media (max-width:760px) {
-    #tabs .lvtab { padding:6px 4px 7px } .lvtab span { font-size:.82rem; padding:2px 7px 3px; border-width:2px; border-radius:8px } #plan { flex:1; margin:0 -12px; padding:0 12px 30px }
-    .step { grid-template-columns:64px minmax(0,1fr); padding:12px } .step>.no { position:absolute; width:26px; height:26px; margin:-6px 0 0 -6px; align-self:start; z-index:1; font-size:.9rem } .step { position:relative } .step .art,.step .art img { width:64px } .step .art { align-self:start }
-    .step .unl,.step .act { grid-column:2; grid-row:auto } .step .act { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center }
+    #plan { flex:1; margin:0 -12px; padding:0 12px 30px }
+    .step { grid-template-columns:64px minmax(0,1fr); padding:12px } .step>.no { position:absolute; width:32px; height:32px; margin:-8px 0 0 -8px; align-self:start; z-index:1; font-size:.9rem } .step { position:relative } .step .art,.step .art img { width:64px } .step .art { align-self:start }
+    .step .unl,.step .act { grid-column:2; grid-row:auto } .step .act { justify-content:start }
   }
   @media (prefers-reduced-motion:reduce) { .tile { transition:none } }
 </style>
@@ -122,7 +136,7 @@
       </div>
     </div>
     <div class="deckbar"><b><span id="which">Best Deck</span> (<span id="count"></span>)</b>
-      <div class="rankby"><span id="rankby">Rank by</span><div class="seg" id="goal" role="group" aria-labelledby="rankby"></div></div><button type="button" id="boost2" aria-pressed="false" title="For a one-time Dream Pavilion blessing. Not saved."><b>x2</b> quality</button><button class="go" id="go">Find best decks</button></div>
+      <div class="rankby"><span id="rankby">Rank by</span><div class="seg" id="goal" role="group" aria-labelledby="rankby"></div></div><button type="button" id="boost2" aria-pressed="false" title="For a one-time Dream Pavilion blessing. Not saved."><b>x2</b> quality</button><button class="go" id="go">Find decks</button></div>
     <div id="slots"></div>
     <p id="nums"></p>
     <p id="status" role="status"></p>
@@ -130,7 +144,7 @@
   <h2>Top decks</h2>
   <div id="others"></div>
   <h2>Your process cards</h2>
-  <p id="boost">Try all cards at: <button type="button" class="alt" id="mine">My levels</button> <button type="button" class="alt" id="maxed">Next levels</button></p>
+  <div class="labs"><span id="lab"></span><button type="button" class="go" id="maxed">Set all to highest</button></div>
   <div class="cards" id="cards"></div>
   <h2>Fine-tuning</h2>
   <details><summary>Rules not confirmed yet</summary><div class="rules" id="rules"></div></details>
@@ -140,6 +154,7 @@
 <div id="plan">
   <h2>Level up plan</h2>
   <p>Which recipes to craft to unlock your remaining card levels, best value first. Fill in what you have already made, and press Done once a card is upgraded.</p>
+  <div class="labs" id="labs"></div>
   <p class="small" id="planinfo" role="status"></p>
   <div id="spend"></div><div id="steps"></div>
   <div id="farbox"><h2>Out of reach for now</h2><p class="small">Even the best deck almost never gets there, with every other upgrade unlocked.</p><div id="stuck"></div></div>
@@ -147,9 +162,9 @@
   <div id="mylevels"></div>
 </div>
 </main>
-<script src="items.js?v=9"></script><script src="engine.js?v=9"></script>
+<script src="items.js?v=10"></script><script src="engine.js?v=10"></script>
 <script>
-const $ = id => document.getElementById(id), KEY = 'afk-decks-v2', ENGINE = 'engine.js?v=9';
+const $ = id => document.getElementById(id), KEY = 'afk-decks-v2', ENGINE = 'engine.js?v=10';
 const copy = x => JSON.parse(JSON.stringify(x));
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -159,10 +174,14 @@ if (!saved) { // carry over card edits made before the Kitchen shared one card s
   saved = { rules: old && old.rules, buildings: first ? { Kitchen: { cards: first.cards } } : {} };
 }
 const buildings = copy(BUILDINGS);
-const baseCard = (b, c) => BUILDINGS.find(x => x.name === b.name).cards.find(x => x.kind === c.kind);
+// own = the level the player picked. A lower building level can hold it back, without forgetting it.
+function fit(b, c) { setLevel(c, Math.min(c.own, levelAt(c, b.level))); }
+const pickLevel = (b, c, level) => { c.own = level; fit(b, c); };
+const short = b => b.name.replace(' Workshop', '');
 for (const b of buildings) {
   const s = (saved.buildings || {})[b.name] || {};
-  for (const c of b.cards) { const o = (s.cards || []).find(x => x.kind === c.kind); if (o) { c.max = o.max; if ((o.level ?? c.level) >= c.level) { setLevel(c, baseCard(b, c), o.level ?? c.level); Object.assign(c.v, o.v); } } }
+  b.level = s.level ?? TOP;
+  for (const c of b.cards) { const o = (s.cards || []).find(x => x.kind === c.kind); c.own = o?.own ?? o?.level ?? c.level; if (o) c.max = o.max; fit(b, c); }
   for (const i of b.items) { // blanks saved earlier must not hide details added to items.js since
     const o = (s.items || {})[i.name] || {};
     for (const k of ['deckSize', 'bonus', 'colors']) i[k] = o[k] ?? i[k];
@@ -170,7 +189,9 @@ for (const b of buildings) {
   }
 }
 const items = buildings.flatMap(b => b.items.map(i => ({ b, i })));
-let rules = { ...defaultRules(), ...saved.rules }, run = 0;
+// Only switches the player changed are kept. Saves from before RULESET 2 hold old defaults, so those are left out.
+const RULESET = 2;
+let rules = { ...defaultRules(), ...(saved.ruleset === RULESET ? saved.rules : {}) }, run = 0;
 const made = { ...saved.made }; // crafts already done towards an unlock, by 'item|stars'
 let cur = 0, results = [], shown = 0;
 const cards = () => items[cur].b.cards;
@@ -185,39 +206,59 @@ const edits = (b, i) => {
   const o = BUILDINGS.find(x => x.name === b.name).items.find(x => x.name === i.name);
   return Object.fromEntries(Object.entries(i).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(o[k])));
 };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ rules, made, buildings: Object.fromEntries(buildings.map(b => [b.name, { cards: b.cards, items: Object.fromEntries(b.items.map(i => [i.name, edits(b, i)])) }])) })); } catch {} };
-const changed = () => { save(); run++; $('go').disabled = false; $('status').textContent = 'Settings changed. Click "Find best decks" to update.'; };
-function num(label, obj, key, min, max) {
-  const input = el('input', { type: 'number', value: obj[key], min, max });
-  input.onchange = () => {
-    const v = Number(input.value);
-    obj[key] = input.value === '' || !Number.isFinite(v) ? obj[key] : Math.min(max, Math.max(min, Math.round(v)));
-    input.value = obj[key]; changed(); drawTexts();
-  };
-  return el('label', { className: 'f' }, label, input);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ruleset: RULESET, rules: Object.fromEntries(Object.entries(rules).filter(([k, v]) => k in RULES && v !== RULES[k].on)), made, buildings: Object.fromEntries(buildings.map(b => [b.name, { level: b.level, cards: b.cards.map(({ kind, max, level, own }) => ({ kind, max, level, own })), items: Object.fromEntries(b.items.map(i => [i.name, edits(b, i)])) }])) })); } catch {} };
+const changed = () => { save(); run++; $('go').disabled = false; $('status').textContent = 'Settings changed. Click "Find decks" to update.'; };
+// A number with - and + buttons, like the ones in the game. step 0 leaves the buttons out, for big numbers.
+function stepper(label, value, min, max, set, step = 1) {
+  const input = el('input', { type: 'text', inputMode: 'numeric', value, ariaLabel: label });
+  const put = v => { v = Math.min(max, Math.max(min, Math.round(v))); input.value = v; if (v !== value) { value = v; set(v); } ends(); };
+  input.onfocus = () => input.select();
+  input.onchange = () => { const v = Number(input.value.replace(/[\s,]/g, '')); put(input.value.trim() === '' || !Number.isFinite(v) ? value : v); };
+  const less = el('button', { type: 'button', textContent: '−', ariaLabel: 'Less: ' + label, onclick: () => put(value - step) }), more = el('button', { type: 'button', textContent: '+', ariaLabel: 'More: ' + label, onclick: () => put(value + step) });
+  const ends = () => { less.disabled = value <= min; more.disabled = value >= max; }; ends();
+  return el('span', { className: 'stepper' + (step ? '' : ' wide') }, ...(step ? [less, input, more] : [input]));
 }
+const num = (label, obj, key, min, max, step) => el('div', { className: 'f' }, label, stepper(label, obj[key], min, max, v => { obj[key] = v; changed(); drawTexts(); }, step));
+// Redrawing replaces the buttons, so give the keyboard focus back to the same one.
+function keepFocus(redraw) {
+  const at = document.activeElement?.getAttribute('aria-label'); redraw();
+  if (at) [...document.querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === at && e.offsetParent)?.focus({ preventScroll: true });
+}
+function levelStepper(b, c, after) {
+  const top = levelAt(c, b.level), go = by => { pickLevel(b, c, c.level + by); save(); keepFocus(after); };
+  const btn = (t, by, name, off) => el('button', { type: 'button', textContent: t, ariaLabel: `${name} ${b.name} ${c.name} level`, disabled: off, onclick: () => go(by) });
+  return el('span', { className: 'stepper lv' }, btn('−', -1, 'Lower', c.level <= 1), el('span', { className: 'val' }, `Lvl ${c.level}`, el('small', { textContent: ` / ${c.levels.length}` })), btn('+', 1, 'Raise', c.level >= top));
+}
+// A building's level sets how many copies of each card you have and how far they can be leveled.
+const labStepper = (b, after) => el('label', {}, `${short(b)} level`, stepper(`${b.name} level`, b.level, 1, TOP, v => {
+  b.level = v; for (const c of b.cards) { c.max = copiesAt(c, v); fit(b, c); }
+  save(); keepFocus(after);
+}));
 const fill = (text, v) => text.replace(/\{(\w+)\}/g, (_, k) => v[k]);
 function bonusPick(it) {
-  const pick = el('select');
+  const pick = el('select', { className: 'pick' });
   if (!it.bonus) pick.append(el('option', { value: '', textContent: 'Not known yet' }));
   for (const [k, b] of Object.entries(BONUSES)) pick.append(el('option', { value: k, textContent: fill(b.label, it.bonus && it.bonus.kind === k ? it.bonus.v : b.v) }));
   pick.value = it.bonus ? it.bonus.kind : '';
   pick.onchange = () => { it.bonus = { kind: pick.value, v: copy(BONUSES[pick.value].v) }; changed(); draw(); };
   return el('label', { className: 'f' }, 'Bonus', pick);
 }
-// Level buttons and what unlocks the next level.
+const materials = (n, b) => n.need.spend === 'energy' ? `${n.need.count} energy spent in the ${short(b)}` : `${n.need.count.toLocaleString('en-US')} ${n.need.spend} used up`;
+// The level picker and what unlocks the next level.
 function levels(c) {
-  const base = baseCard(items[cur].b, c), next = base.next || [];
-  const box = el('div', { className: 'lv' }, ...[base, ...next].map(n => {
-    const t = el('button', { type: 'button', textContent: 'Lvl ' + n.level + (n === base && base.next && !next.length ? ' (max)' : ''), onclick: () => { setLevel(c, base, n.level); save(); draw(); find(); } });
-    t.setAttribute('aria-pressed', c.level === n.level); return t;
-  }));
-  const needs = next.map(n => n.need.spend ? el('div', { className: 'need spend', textContent: `Lvl ${n.level} needs ${n.need.count.toLocaleString('en-US')} ${n.need.spend}` }) : el('button', { type: 'button', className: 'need', title: 'Show the best deck for this', textContent: `Lvl ${n.level} needs ${n.need.count}× ${n.need.item}, ${n.need.stars}★${n.need.stars < 4 ? ' or more' : ''}`,
-    onclick: () => { rankBy = n.need.stars - 1; choose(items.findIndex(x => x.i.name === n.need.item)); } }));
-  return [box, ...needs];
+  const { b } = items[cur], n = c.levels[c.level], from = Number(Object.keys(c.copies)[0]);
+  if (b.level < from) return [el('div', { className: 'need spend', textContent: `Unlocks at ${short(b)} level ${from}` })];
+  if (c.levels.length === 1) return [];
+  const need = !n ? el('div', { className: 'need spend', textContent: 'Highest level' }) : n.at > b.level ? el('div', { className: 'need spend', textContent: `Lvl ${n.level} needs ${short(b)} level ${n.at}` }) :
+    n.need.spend ? el('div', { className: 'need spend', textContent: `Lvl ${n.level} needs ${materials(n, b)}` }) : el('button', { type: 'button', className: 'need', title: 'Show the best deck for this', textContent: `Lvl ${n.level} needs ${n.need.count}× ${n.need.item}, ${n.need.stars}★${n.need.stars < 4 ? ' or more' : ''}`,
+      onclick: () => { rankBy = n.need.stars - 1; choose(items.findIndex(x => x.i.name === n.need.item)); } });
+  return [levelStepper(b, c, () => { draw(); find(); }), need];
 }
-function allLevels(up) {
-  for (const c of cards()) { const base = baseCard(items[cur].b, c); setLevel(c, base, up && base.next && base.next.length ? base.next.at(-1).level : base.level); }
+let before = null; // the levels to go back to after "Set all to highest"
+function allLevels() {
+  const { b } = items[cur], back = before;
+  before = back ? null : b.cards.map(c => c.own);
+  b.cards.forEach((c, i) => pickLevel(b, c, back ? back[i] : levelAt(c, b.level)));
   save(); draw(); find();
 }
 function drawTexts() {
@@ -244,6 +285,7 @@ function drawPicker() {
 }
 function choose(n) {
   const moved = planning || !$('picker').childElementCount || items[n].b !== items[cur].b;
+  if (items[n].b !== items[cur].b) before = null;
   cur = n; planning = false; planRun++; document.body.classList.remove('planning');
   if (moved) drawPicker();
   document.querySelectorAll('.tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.n == n));
@@ -281,12 +323,13 @@ function show(n) {
 }
 function draw() {
   const it = item();
-  $('cards').replaceChildren(...cards().map(c => el('div', { className: 'card' }, pic('card', c.name, ''), el('strong', { textContent: c.name }), ...levels(c), el('p'),
-    el('div', { className: 'bar' }, num('copies', c, 'max', 0, 12), ...Object.keys(c.v).map(k => num(k, c.v, k, 0, 9999))))));
+  $('cards').replaceChildren(...cards().map(c => el('div', { className: 'card' + (c.max ? '' : ' locked') }, pic('card', c.name, ''), el('strong', { textContent: c.name }), ...levels(c), el('p'),
+    el('div', { className: 'bar' }, num('Copies', c, 'max', 0, 12)))));
   drawTexts();
-  $('boost').hidden = !cards().some(c => (c.next || []).length);
+  $('lab').replaceChildren(labStepper(items[cur].b, () => { draw(); find(); }));
+  $('maxed').textContent = before ? 'Back to my levels' : 'Set all to highest';
   $('settings').replaceChildren(num('Deck size', it, 'deckSize', 1, 12), bonusPick(it), ...(it.bonus ? Object.keys(it.bonus.v).map(k => num('Bonus: ' + k, it.bonus.v, k, 0, 9999)) : []), num('Colors multiplied', it, 'colors', 1, 5),
-    ...it.stars.map((_, i) => num(`${i + 1}★ from`, it.stars, i, 1, 1e9)));
+    ...it.stars.map((_, i) => num(`${i + 1}★ from`, it.stars, i, 1, 1e9, 0)));
   $('rules').replaceChildren(...Object.entries(RULES).filter(([, r]) => !r.in || r.in === items[cur].b.name).map(([k, r]) => {
     const box = el('input', { type: 'checkbox', checked: rules[k] });
     box.onchange = () => { rules[k] = box.checked; changed(); };
@@ -296,7 +339,7 @@ function draw() {
 // The Level up tab.
 let planRun = 0;
 const oddsSeen = {};
-const planTab = () => { const t = el('button', { type: 'button', className: 'lvtab', onclick: openPlan }, el('span', { textContent: 'Level up' })); t.setAttribute('aria-pressed', planning); return t; };
+const planTab = () => { const t = el('button', { type: 'button', className: 'lvtab', onclick: openPlan }, pic('title', 'Level up')); t.setAttribute('aria-pressed', planning); return t; };
 function openPlan() {
   planning = true; run++; document.body.classList.add('planning'); drawPicker();
   try { history.replaceState(null, '', '#level-up'); } catch {}
@@ -333,16 +376,18 @@ function bestOdds(item, cs, goal, id) {
   });
 }
 const minis = (counts, cs) => el('span', { className: 'minis' }, ...counts.map((c, i) => c ? el('span', { className: 'mini' }, pic('card', cs[i].name), ...(c > 1 ? [el('b', { textContent: '×' + c })] : [])) : '').filter(Boolean));
-const setCard = (u, level) => { const b = buildings.find(x => x.name === u.building), c = b.cards.find(x => x.name === u.name); setLevel(c, baseCard(b, c), level); };
+const setCard = (u, level) => { const b = buildings.find(x => x.name === u.building), c = b.cards.find(x => x.name === u.name); pickLevel(b, c, level); };
 // What an upgrade adds to a craft, averaged over the recipes of the card's building (items.js holds the total).
 function perRecipe(u) {
   const b = buildings.find(x => x.name === u.building), gain = u.gain / b.items.filter(hasStars).length;
+  const c = b.cards.find(x => x.name === u.name), top = levelAt(c, b.level), rest = c.levels.slice(u.then, top).reduce((t, l) => t + (l.gain || 0), 0);
+  if (gain < 0.02 && rest > 1) return `Little on its own, but it leads to Lvl ${top}`;
   return gain >= 0.01 ? `+${gain.toFixed(2)} stars per ${b.name.replace(' Workshop', '')} craft on average` : 'Hardly any stars gained';
 }
+let madeWait;
 function stepRow(g, n, far) {
   const cs = buildings.find(b => b.items.includes(g.item)).cards, go = () => { rankBy = g.stars - 1; choose(items.findIndex(x => x.i === g.item)); };
-  const input = el('input', { type: 'number', min: 0, max: g.count, value: made[g.key] || 0, ariaLabel: `${g.item.name} already made` });
-  input.onchange = () => { made[g.key] = Math.min(g.count, Math.max(0, Math.round(Number(input.value)) || 0)); save(); drawPlan(); };
+  const input = stepper(`${g.item.name} already made`, Math.min(g.count, made[g.key] || 0), 0, g.count, v => { made[g.key] = v; save(); clearTimeout(madeWait); madeWait = setTimeout(drawPlan, 900); }); // waits for the last click
   const how = el('div', { className: 'how' });
   if (!g.left) how.append('You have made enough. Upgrade the card in the game.');
   else if (far) how.append(`Best chance ${pct(g.p)}`);
@@ -350,30 +395,29 @@ function stepRow(g, n, far) {
   const row = el('div', { className: 'step' + (far ? ' far' : '') }, el('span', { className: 'no', textContent: n }),
     el('button', { type: 'button', className: 'art', title: 'Open this recipe', onclick: go }, pic('item', g.item.name)),
     el('div', {}, el('h3', { textContent: `${g.left || g.count}× ${g.item.name}, ${g.stars}★${g.stars < 4 ? ' or more' : ''}` }), how, ...(far ? [] : [minis(g.counts, cs)])),
-    el('div', { className: 'unl' }, ...g.unlocks.map(u => el('div', {}, pic('card', u.name, ''), el('span', {}, el('b', { textContent: `${u.name} Lvl ${u.to}${u.then > u.to ? `, then ${u.then} for materials` : ''}` }), el('small', { textContent: perRecipe(u) }))))),
-    el('div', { className: 'act' }, el('label', { className: 'made' }, 'Made', input, `/ ${g.count}`),
+    el('div', { className: 'unl' }, ...g.unlocks.map(u => el('div', {}, pic('card', u.name, ''), el('span', {}, el('b', { textContent: `${u.name} Lvl ${u.to}${u.then > u.to ? `, then ${u.then} by using materials` : ''}` }), el('small', { textContent: perRecipe(u) }))))),
+    el('div', { className: 'act' }, el('div', { className: 'made' }, 'Made', input, `/ ${g.count}`),
       el('button', { type: 'button', className: 'go', textContent: 'Done', onclick: () => { for (const u of g.unlocks) setCard(u, u.to); delete made[g.key]; save(); drawPlan(); } })));
   return row;
 }
 function drawLevels() {
-  $('mylevels').replaceChildren(...buildings.flatMap(b => b.cards.filter(c => (c.next || []).length).map(c => {
-    const base = baseCard(b, c);
-    return el('div', {}, pic('card', c.name, ''), el('b', { textContent: c.name }), el('span', { className: 'lv' }, ...[base, ...base.next].map(n => {
-      const t = el('button', { type: 'button', textContent: 'Lvl ' + n.level, onclick: () => { setLevel(c, base, n.level); save(); drawPlan(); } });
-      t.setAttribute('aria-pressed', c.level === n.level); return t;
-    })));
+  $('labs').replaceChildren(...buildings.map(b => labStepper(b, drawPlan)));
+  $('mylevels').replaceChildren(...buildings.flatMap(b => b.cards.filter(c => c.levels.length > 1).map(c => {
+    const from = Number(Object.keys(c.copies)[0]), locked = b.level < from;
+    return el('div', { className: locked ? 'locked' : '' }, pic('card', c.name, ''), el('b', { textContent: c.name }), locked ? el('small', { className: 'lv', textContent: `${short(b)} level ${from}` }) : levelStepper(b, c, drawPlan));
   })));
 }
-// Upgrades that only cost materials, so they need no recipe.
+// Upgrades that only need materials used up, so they need no recipe.
 function drawSpend() {
-  const rows = buildings.flatMap(b => b.cards.filter(c => c.next && spendTo(c, c.level) > c.level).map(c => {
-    const to = spendTo(c, c.level), cost = c.next.filter(n => n.level > c.level && n.level <= to).map(n => `${n.need.count.toLocaleString('en-US')} ${n.need.spend}`).join(' and ');
-    return el('p', {}, el('b', { textContent: `${c.name} Lvl ${to}` }), ` only costs materials: ${cost}. `, el('button', { type: 'button', className: 'go', textContent: 'Done', onclick: () => { setLevel(c, baseCard(b, c), to); save(); drawPlan(); } }));
+  const rows = buildings.flatMap(b => b.cards.filter(c => spendTo(c, c.level, b.level) > c.level).map(c => {
+    const to = spendTo(c, c.level, b.level), cost = c.levels.slice(c.level, to).map(n => materials(n, b)).join(', then ');
+    return el('p', {}, el('b', { textContent: `${c.name} Lvl ${to}` }), `, any craft counts: ${cost}. `, el('button', { type: 'button', className: 'go', textContent: 'Done', onclick: () => { pickLevel(b, c, to); save(); drawPlan(); } }));
   }));
   $('spend').replaceChildren(...rows);
 }
 async function drawPlan() {
   for (const job of pool.queue.splice(0)) job.done(null);
+  clearTimeout(madeWait);
   const id = ++planRun, info = t => { $('planinfo').textContent = t; };
   drawLevels(); drawSpend(); $('farbox').hidden = true; info('Working out the best order…');
   const render = steps => $('steps').replaceChildren(...steps.map((g, i) => stepRow(g, i + 1)));
@@ -385,7 +429,7 @@ async function drawPlan() {
   render(plan.steps);
   $('farbox').hidden = !plan.stuck.length; $('stuck').replaceChildren(...plan.stuck.map(g => stepRow(g, '–', true)));
   const total = Math.ceil(plan.steps.reduce((s, g) => s + g.crafts, 0));
-  info(plan.steps.length ? `About ${total.toLocaleString('en-US')} crafts for everything. Each step counts on the upgrades before it. Averages from simulations, so expect some luck either way.` : plan.stuck.length ? 'Nothing within reach right now.' : 'Every card is at the highest level known here. Well done!');
+  info(plan.steps.length ? `About ${total.toLocaleString('en-US')} crafts for everything. Each step counts on the upgrades before it. Averages from simulations, so expect some luck either way.` : plan.stuck.length ? 'Nothing within reach right now.' : 'Every card is at the highest level your buildings allow. Well done!');
 }
 const pause = () => new Promise(r => setTimeout(r));
 let rankBy = 'stars'; // 'stars', 'mean', or a star level counted from 0
@@ -398,7 +442,7 @@ async function find() {
   if (guessed) it.colors = 2;
   if (need.length) {
     emptyDeck(); $('go').disabled = false;
-    $('status').textContent = `Fill in this item's ${need.join(', ')} under Item settings, then click "Find best decks".`;
+    $('status').textContent = `Fill in this item's ${need.join(', ')} under Item settings, then click "Find decks".`;
     return;
   }
   $('go').disabled = true; emptyDeck();
@@ -429,11 +473,11 @@ async function find() {
 }
 [['stars', 'Avg stars', 'Average stars'], ...[0, 1, 2, 3].map(i => [i, `${i + 1}★`, `Chance of ${i + 1}★ or more`]), ['mean', 'Quality', 'Average quality']].forEach(([v, t, title]) =>
   $('goal').append(el('button', { type: 'button', value: v, textContent: t, title, ariaLabel: title, onclick: () => { rankBy = v; find(); } })));
-$('mine').onclick = () => allLevels(false); $('maxed').onclick = () => allLevels(true);
+$('maxed').onclick = allLevels;
 $('boost2').onclick = () => { $('boost2').setAttribute('aria-pressed', $('boost2').getAttribute('aria-pressed') !== 'true'); find(); }; $('go').onclick = find;
 $('reset').onclick = () => {
   const { b, i } = items[cur], original = copy(BUILDINGS.find(x => x.name === b.name));
-  b.cards = original.cards; Object.assign(i, original.items.find(x => x.name === i.name));
+  b.level = TOP; before = null; b.cards = original.cards; for (const c of b.cards) c.own = c.level; Object.assign(i, original.items.find(x => x.name === i.name));
   rules = defaultRules(); save(); draw(); find();
 };
 const start = decodeURIComponent(location.hash.slice(1));

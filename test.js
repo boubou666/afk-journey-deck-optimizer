@@ -92,6 +92,7 @@ assert.deepEqual(real(['pyro', 'reforge', 'reforge', 'pyro']), [57, 21]);
 assert.deepEqual(real(['reforge', 'pyro', 'pyro', 'pyro', 'reforge']), [85, 31]);
 assert.deepEqual(real(['pyro', 'reforge', 'pyro', 'pyro', 'charge']), [75, 21]);
 assert.deepEqual(real(['charge', 'reforge', 'pyro']), [29, 29]);
+assert.deepEqual(real(['charge', 'heatUp', 'heatUp', 'multi', 'charge', 'pyro', 'pyro', 'pyro']), [331, 331]); // Flameguard Plate, 109561
 // Alchemy
 const alch = { ...forge, cards: BUILDINGS[2].cards }, A = Object.fromEntries(alch.cards.map(c => [c.kind, c]));
 const ap = (kinds, r = {}) => E.play(alch, kinds.map(k => A[k]), { ...rules, ...r }, low).sort((a, b) => b - a);

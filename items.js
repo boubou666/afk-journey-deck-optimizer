@@ -8,7 +8,18 @@
 // gain = average stars that level adds, summed over the building's items (simulated); used to order the level up plan.
 // Card levels, copies and unlocks come from the Yaphalla Community's Homestead spreadsheet; most levels were also checked in the game.
 const none = { kind: 'none', v: {} };
-const dish = (name, deckSize = null, bonus = null, colors = null, stars = [null, null, null, null]) => ({ name, deckSize, bonus, colors, stars });
+// Energy one craft costs, from the same spreadsheet (four recipes also checked in the game). Everything not listed costs 10.
+const ENERGY = {
+  2: ['Round Bread', 'Copper Carver', 'Growth Serum'],
+  4: ['Spice Bread', 'Toast', 'Flatbread', 'Fine Carver', 'Copper Mask', 'Magic Arrow'],
+  5: ['Salted Raisin', 'Grape Vinegar', 'Carved Box', 'Copper Stewpot'],
+  6: ['Salted Dry Fruit', 'Spice Dry Fruit', 'Chillguard Armor', 'Calming Bouquet'],
+  7: ['Shroom Stir-Fry', 'Stone Armor', 'Warmdust', 'Calming Warmdust'],
+  8: ['Dried Mushroom', 'Warm Stone Armor', 'Calmwind Incense', 'Warming Incense'],
+  9: ['Pinkroot Stew', 'Flameguard Plate', 'Illusion Potion', 'Soothing Tonic'],
+};
+const energyOf = name => Number(Object.keys(ENERGY).find(e => ENERGY[e].includes(name)) ?? 10);
+const dish = (name, deckSize = null, bonus = null, colors = null, stars = [null, null, null, null]) => ({ name, deckSize, bonus, colors, stars, energy: energyOf(name) });
 const first = (v = {}, text) => ({ v, text });
 const craft = (at, count, item, stars, v, gain, text) => ({ at, v, gain, text, need: { item, stars, count } });
 const use = (at, count, spend, v, gain, text) => ({ at, v, gain, text, need: { spend, count } });

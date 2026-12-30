@@ -269,13 +269,13 @@ function* bestDeck(item, rules, goal) {
 // Runs a search to its end.
 function finish(search) { let s; do s = search.next(); while (!s.done); return s.value; }
 
-// Orders the recipes that unlock the next card levels: most stars gained per craft first, redone after each unlock.
+// Orders the recipes that unlock the next card levels: most stars gained per energy first, redone after each unlock.
 // odds(item, cards, goal) resolves to { p, counts }, or null to stop. made holds crafts already done, by 'item|stars'.
 const REACH = 0.001; // below this chance a recipe counts as out of reach
 async function levelPlan(buildings, made, odds, onStep = () => {}) {
   const decks = buildings.map(b => ({ name: b.name, level: b.level ?? TOP, items: b.items, cards: JSON.parse(JSON.stringify(b.cards)) })), steps = [];
   for (const b of decks) for (const c of b.cards) { const to = spendTo(c, c.level, b.level); if (to > c.level) setLevel(c, to); }
-  const crafts = (left, p) => !left ? 0 : p >= REACH ? left / p : Infinity;
+  const crafts = (left, p) => !left ? 0 : p >= REACH ? left / p : Infinity, worth = (gain, energy) => gain / Math.max(1, energy);
   for (;;) {
     const groups = {};
     for (const b of decks) for (const card of b.cards) {
@@ -293,7 +293,7 @@ async function levelPlan(buildings, made, odds, onStep = () => {}) {
     for (const [n, g] of list.entries()) {
       const r = found[n];
       g.left = Math.max(0, g.count - (made[g.key] || 0));
-      g.p = r.p; g.counts = r.counts; g.crafts = crafts(g.left, r.p); g.score = g.gain / Math.max(1, g.crafts);
+      g.p = r.p; g.counts = r.counts; g.crafts = crafts(g.left, r.p); g.energy = g.crafts * g.item.energy; g.score = worth(g.gain, g.energy);
     }
     const open = list.filter(g => g.crafts < Infinity);
     if (!open.length) return { steps, stuck: list };
@@ -303,16 +303,16 @@ async function levelPlan(buildings, made, odds, onStep = () => {}) {
     const chains = await Promise.all(open.flatMap(g => g.unlocks.map(async u => {
       const b = decks.find(x => x.name === u.building), card = b.cards.find(c => c.name === u.name);
       const later = await Promise.all(card.levels.slice(u.then, levelAt(card, b.level)).map(async l => {
-        if (l.need.spend) return { crafts: 0, gain: l.gain || 0 };
-        const home = decks.find(x => x.items.some(i => i.name === l.need.item)), r = await odds(home.items.find(i => i.name === l.need.item), home.cards, l.need.stars - 1);
-        return r && { crafts: crafts(Math.max(0, l.need.count - (made[l.need.item + '|' + l.need.stars] || 0)), r.p), gain: l.gain || 0 };
+        if (l.need.spend) return { energy: 0, gain: l.gain || 0 };
+        const home = decks.find(x => x.items.some(i => i.name === l.need.item)), item = home.items.find(i => i.name === l.need.item), r = await odds(item, home.cards, l.need.stars - 1);
+        return r && { energy: item.energy * crafts(Math.max(0, l.need.count - (made[l.need.item + '|' + l.need.stars] || 0)), r.p), gain: l.gain || 0 };
       }));
       return { g, later };
     })));
     if (chains.some(c => c.later.includes(null))) return null;
     for (const { g, later } of chains) {
-      let gain = g.gain, cost = g.crafts;
-      for (const l of later) { gain += l.gain; cost += l.crafts; g.score = Math.max(g.score, gain / Math.max(1, cost)); }
+      let gain = g.gain, cost = g.energy;
+      for (const l of later) { gain += l.gain; cost += l.energy; g.score = Math.max(g.score, worth(gain, cost)); }
     }
     for (const far of list.filter(g => g.crafts === Infinity)) for (const g of open) {
       const mine = g.unlocks.filter(u => u.building === far.home.name);
@@ -323,13 +323,26 @@ async function levelPlan(buildings, made, odds, onStep = () => {}) {
     }
     for (const { r, g, far } of await Promise.all(ahead)) {
       if (!r) return null;
-      g.score = Math.max(g.score, (g.gain + far.gain) / Math.max(1, g.crafts + crafts(far.left, r.p)));
+      g.score = Math.max(g.score, worth(g.gain + far.gain, g.energy + far.item.energy * crafts(far.left, r.p)));
     }
-    const best = open.sort((a, b) => b.score - a.score || a.crafts - b.crafts)[0];
+    const best = open.sort((a, b) => b.score - a.score || a.energy - b.energy)[0];
     for (const u of best.unlocks) { const c = decks.find(b => b.name === u.building).cards.find(x => x.name === u.name); setLevel(c, u.then); }
     steps.push({ ...best, home: best.home.name });
     onStep(steps);
   }
+}
+
+// The chance to have finished each step, all earlier ones included, with this much energy. Crafts are made one at a time.
+function energyOdds(steps, energy) {
+  let spent = new Float64Array(energy + 1); spent[0] = 1; // spent[x] = chance that the steps so far took exactly x energy
+  return steps.map(({ left, p, item }) => {
+    for (let n = 0; n < left; n++) { // one more success: try until it works
+      const next = new Float64Array(energy + 1);
+      for (let x = item.energy; x <= energy; x++) next[x] = p * spent[x - item.energy] + (1 - p) * next[x - item.energy];
+      spent = next;
+    }
+    return Math.min(1, spent.reduce((a, b) => a + b, 0));
+  });
 }
 
 // goal: 'stars', 'mean', or a star index 0..3
@@ -369,6 +382,6 @@ function unpackSetup(text, buildings) {
   return Object.keys(out.buildings).length === buildings.length ? out : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { packSetup, unpackSetup, RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric, setLevel, copiesAt, levelAt, nextLevel, spendTo, levelPlan, bestDeck, finish };
+if (typeof module !== 'undefined') module.exports = { energyOdds, packSetup, unpackSetup, RULES, BONUSES, PASSES, defaultRules, allDecks, play, simulate, byGoal, metric, setLevel, copiesAt, levelAt, nextLevel, spendTo, levelPlan, bestDeck, finish };
 // The page also loads this file as a background worker for the level up plan.
 if (typeof WorkerGlobalScope !== 'undefined') onmessage = e => postMessage(finish(bestDeck(...e.data)));

@@ -198,6 +198,15 @@ const twoForge = { ...forge, deckSize: 2, stars: [50], bonus: { kind: 'none', v:
 assert.equal(E.simulate(twoForge, only, rules, 500).atLeast[0], 0);
 const boosted = E.simulate({ ...twoForge, boost: 2 }, only, rules, 5000).atLeast[0];
 assert.ok(boosted > 0.45 && boosted < 0.55, 'boost ' + boosted);
+// Energy
+assert.deepEqual(['Magic Arrow', 'Frost Dagger', 'Flameguard Plate', 'Herb Tray'].map(n => BUILDINGS.flatMap(b => b.items).find(i => i.name === n).energy), [4, 10, 9, 10]); // seen in the game
+{
+  const step = (left, p, energy) => ({ left, p, item: { energy } }), close = (a, b) => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) < 1e-9, a + ' / ' + b));
+  close(E.energyOdds([step(1, 0.5, 10)], 29), [0.75]);
+  close(E.energyOdds([step(2, 0.5, 10)], 30), [0.5]);
+  close(E.energyOdds([step(2, 1, 5), step(1, 0.5, 10)], 20), [1, 0.5]);
+  close(E.energyOdds([step(0, 0.3, 10), step(1, 1, 10)], 0), [1, 0]);
+}
 // Setup links
 {
   const mine = JSON.parse(JSON.stringify(BUILDINGS)); mine.forEach(b => { b.level = 20; b.cards.forEach(c => { c.own = c.level; c.max = E.copiesAt(c, 20); }); });

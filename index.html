@@ -60,7 +60,7 @@
   .card { background:var(--card); border-radius:16px 16px 20px 6px; padding:12px 14px 14px; text-align:center; box-shadow:3px 4px 0 #b9ae9c; display:flex; flex-direction:column; align-items:center }
   .card img { width:96px } .card strong { font-size:1.1rem; margin-top:2px } .card p { margin:3px 0 10px; font-size:.9rem; line-height:1.3; color:var(--mute) }
   .lv { display:flex; gap:4px; margin:5px 0 2px } .lv button { border:1px solid #b9ab98; border-radius:12px; background:none; padding:2px 11px; font-size:.86rem } .lv [aria-pressed=true] { background:var(--go); border-color:var(--go); color:#fff; font-weight:700 }
-  .need { border:0; background:none; padding:3px 0; font-size:.84rem; line-height:1.25; color:#7a4a12; text-decoration:underline; text-underline-offset:2px } #boost { margin:0 0 12px } #boost[hidden] { display:none } #boost .alt { margin:0 0 0 4px; padding:4px 14px }
+  .need { border:0; background:none; padding:3px 0; font-size:.84rem; line-height:1.25; color:#7a4a12; text-decoration:underline; text-underline-offset:2px } .need.spend { text-decoration:none } #boost { margin:0 0 12px } #boost[hidden] { display:none } #boost .alt { margin:0 0 0 4px; padding:4px 14px }
   #boost2 { display:inline-flex; align-items:center; gap:8px; padding:4px 14px 4px 5px; border:1px solid #8d7a5c; border-radius:20px; background:rgba(0,0,0,.25); color:#d9cfc0; transition:background .15s, box-shadow .15s }
   #boost2 b { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#5b4f55; color:#e9dfd0; font-size:.85rem }
   #boost2:hover { border-color:#e8c877 }
@@ -141,15 +141,15 @@
   <h2>Level up plan</h2>
   <p>Which recipes to craft to unlock your remaining card levels, best value first. Fill in what you have already made, and press Done once a card is upgraded.</p>
   <p class="small" id="planinfo" role="status"></p>
-  <div id="steps"></div>
+  <div id="spend"></div><div id="steps"></div>
   <div id="farbox"><h2>Out of reach for now</h2><p class="small">Even the best deck almost never gets there, with every other upgrade unlocked.</p><div id="stuck"></div></div>
   <h2>Your card levels</h2>
   <div id="mylevels"></div>
 </div>
 </main>
-<script src="items.js?v=2"></script><script src="engine.js?v=2"></script>
+<script src="items.js?v=5"></script><script src="engine.js?v=5"></script>
 <script>
-const $ = id => document.getElementById(id), KEY = 'afk-decks-v2', ENGINE = 'engine.js?v=2';
+const $ = id => document.getElementById(id), KEY = 'afk-decks-v2', ENGINE = 'engine.js?v=5';
 const copy = x => JSON.parse(JSON.stringify(x));
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -212,7 +212,7 @@ function levels(c) {
     const t = el('button', { type: 'button', textContent: 'Lvl ' + n.level + (n === base && base.next && !next.length ? ' (max)' : ''), onclick: () => { setLevel(c, base, n.level); save(); draw(); find(); } });
     t.setAttribute('aria-pressed', c.level === n.level); return t;
   }));
-  const needs = next.map(n => el('button', { type: 'button', className: 'need', title: 'Show the best deck for this', textContent: `Lvl ${n.level} needs ${n.need.count}× ${n.need.item}, ${n.need.stars}★${n.need.stars < 4 ? ' or more' : ''}`,
+  const needs = next.map(n => n.need.spend ? el('div', { className: 'need spend', textContent: `Lvl ${n.level} needs ${n.need.count.toLocaleString('en-US')} ${n.need.spend}` }) : el('button', { type: 'button', className: 'need', title: 'Show the best deck for this', textContent: `Lvl ${n.level} needs ${n.need.count}× ${n.need.item}, ${n.need.stars}★${n.need.stars < 4 ? ' or more' : ''}`,
     onclick: () => { rankBy = n.need.stars - 1; choose(items.findIndex(x => x.i.name === n.need.item)); } }));
   return [box, ...needs];
 }
@@ -345,7 +345,7 @@ function stepRow(g, n, far) {
   const row = el('div', { className: 'step' + (far ? ' far' : '') }, el('span', { className: 'no', textContent: n }),
     el('button', { type: 'button', className: 'art', title: 'Open this recipe', onclick: go }, pic('item', g.item.name)),
     el('div', {}, el('h3', { textContent: `${g.left || g.count}× ${g.item.name}, ${g.stars}★${g.stars < 4 ? ' or more' : ''}` }), how, ...(far ? [] : [minis(g.counts, cs)])),
-    el('div', { className: 'unl' }, ...g.unlocks.map(u => el('div', {}, pic('card', u.name, ''), el('span', {}, el('b', { textContent: `${u.name} Lvl ${u.to}` }), el('small', { textContent: u.gain >= 0.1 ? `+${u.gain} stars across all recipes` : 'Hardly any stars gained' }))))),
+    el('div', { className: 'unl' }, ...g.unlocks.map(u => el('div', {}, pic('card', u.name, ''), el('span', {}, el('b', { textContent: `${u.name} Lvl ${u.to}${u.then > u.to ? `, then ${u.then} for materials` : ''}` }), el('small', { textContent: u.gain >= 0.1 ? `+${u.gain} stars across all recipes` : 'Hardly any stars gained' }))))),
     el('div', { className: 'act' }, el('label', { className: 'made' }, 'Made', input, `/ ${g.count}`),
       el('button', { type: 'button', className: 'go', textContent: 'Done', onclick: () => { for (const u of g.unlocks) setCard(u, u.to); delete made[g.key]; save(); drawPlan(); } })));
   return row;
@@ -359,10 +359,18 @@ function drawLevels() {
     })));
   })));
 }
+// Upgrades that only cost materials, so they need no recipe.
+function drawSpend() {
+  const rows = buildings.flatMap(b => b.cards.filter(c => c.next && spendTo(c, c.level) > c.level).map(c => {
+    const to = spendTo(c, c.level), cost = c.next.filter(n => n.level > c.level && n.level <= to).map(n => `${n.need.count.toLocaleString('en-US')} ${n.need.spend}`).join(' and ');
+    return el('p', {}, el('b', { textContent: `${c.name} Lvl ${to}` }), ` only costs materials: ${cost}. `, el('button', { type: 'button', className: 'go', textContent: 'Done', onclick: () => { setLevel(c, baseCard(b, c), to); save(); drawPlan(); } }));
+  }));
+  $('spend').replaceChildren(...rows);
+}
 async function drawPlan() {
   for (const job of pool.queue.splice(0)) job.done(null);
   const id = ++planRun, info = t => { $('planinfo').textContent = t; };
-  drawLevels(); $('farbox').hidden = true; info('Working out the best order…');
+  drawLevels(); drawSpend(); $('farbox').hidden = true; info('Working out the best order…');
   const render = steps => $('steps').replaceChildren(...steps.map((g, i) => stepRow(g, i + 1)));
   const plan = await levelPlan(buildings, made, (item, cs, goal) => bestOdds(item, cs, goal, id), steps => {
     if (id !== planRun) return;

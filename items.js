@@ -9,7 +9,7 @@ const dish = (name, deckSize = null, bonus = null, colors = null, stars = [null,
 const BUILDINGS = [{
   name: 'Kitchen',
   cards: [
-    { kind: 'heat', name: 'Heat Control', level: 4, max: 4, text: '+{points} to random color, {chance}% chance to retrigger', v: { points: 8, chance: 50 }, next: [{ level: 5, v: { points: 10, chance: 50 }, gain: 0.01, need: { item: 'Pinkroot Stew', stars: 3, count: 15 } }] },
+    { kind: 'heat', name: 'Heat Control', level: 4, max: 4, text: '+{points} to random color, {chance}% chance to retrigger', v: { points: 8, chance: 50 }, next: [{ level: 5, v: { points: 10, chance: 50 }, gain: 0.7, need: { item: 'Pinkroot Stew', stars: 3, count: 15 } }, { level: 6, v: { points: 12, chance: 50 }, need: { spend: 'Flamefern', count: 12000 } }, { level: 7, v: { points: 15, chance: 50 }, need: { spend: 'Wind Essence', count: 4000 } }] },
     { kind: 'cut', name: 'Cut', level: 8, max: 4, text: '+{min} to {max} to random color, {extra} extra trigger(s) per previous Cut in the current Cut streak', v: { min: 13, max: 18, extra: 1 }, next: [{ level: 9, v: { min: 13, max: 18, extra: 2 }, gain: 16.5, need: { item: 'Frost Dagger', stars: 4, count: 10 } }] },
     { kind: 'season', name: 'Season', level: 1, max: 1, text: 'x{mult} to random color', v: { mult: 2 }, next: [] },
     { kind: 'slow', name: 'Slow Cook', level: 3, max: 2, text: '+{points} to all colors when Heat Control triggers', v: { points: 4 }, next: [{ level: 4, v: { points: 5 }, gain: 0.01, need: { item: 'Thermo Chest', stars: 4, count: 10 } }] },

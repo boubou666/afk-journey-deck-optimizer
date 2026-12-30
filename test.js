@@ -1,7 +1,7 @@
 const assert = require('assert');
 const { BUILDINGS } = require('./items.js');
 const E = require('./engine.js');
-const item = { ...BUILDINGS[0].items[0], cards: BUILDINGS[0].cards, bonus: { kind: 'none', v: {} } }, rules = E.defaultRules();
+const item = { ...BUILDINGS[0].items[0], cards: BUILDINGS[0].cards, bonus: { kind: 'none', v: {} }, start: 0 }, rules = E.defaultRules();
 const C = Object.fromEntries(item.cards.map(c => [c.kind, c]));
 const total = (kinds, r = rules, rng) => { const p = E.play(item, kinds.map(k => C[k]), r, rng); return p[0] + p[1]; };
 const low = () => 0, high = () => 0.999;
@@ -40,7 +40,7 @@ assert.deepEqual(withBonus('heatCount', ['heat', 'heat', 'heat'], low, { points:
 for (const i of BUILDINGS[0].items) if (i.bonus) assert.deepEqual(Object.keys(i.bonus.v), Object.keys(E.BONUSES[i.bonus.kind].v));
 assert(E.allDecks(item).every(d => d.reduce((a, b) => a + b) === 7 && d.every((n, i) => n <= item.cards[i].max)));
 // Forge
-const forge = { name: 'f', deckSize: 7, colors: 2, stars: [], bonus: { kind: 'none', v: {} }, cards: BUILDINGS[1].cards };
+const forge = { name: 'f', start: 0, deckSize: 7, colors: 2, stars: [], bonus: { kind: 'none', v: {} }, cards: BUILDINGS[1].cards };
 const F = Object.fromEntries(forge.cards.map(c => [c.kind, c]));
 const fp = (kinds, r = {}) => E.play(forge, kinds.map(k => F[k]), { ...rules, ...r }, low);
 assert.deepEqual(fp(['expert', 'expert', 'forge', 'expert']), [5 + 9 + 5 + 13, 0]);
@@ -57,8 +57,7 @@ assert.deepEqual(fp(['heatUp', 'pyro']), [24, 0]);
 assert.deepEqual(fp(['heatUp', 'charge', 'pyro']), [72, 72]);
 assert.deepEqual(fp(['heatUp', 'heatUp', 'pyro']), [90, 0]);
 assert.deepEqual(fp(['heatUp', 'heatUp', 'pyro'], { sameEffectCounts: false }), [30, 0]);
-assert.deepEqual(fp(['reforge', 'charge', 'pyro']), [84, 84]);
-assert.deepEqual(fp(['reforge', 'charge', 'pyro'], { reforgeEnhances: false }), [28, 28]);
+assert.deepEqual(fp(['reforge', 'charge', 'pyro']), [28, 28]);
 assert.deepEqual(fp(['heatUp', 'soulbind', 'forge']), [5 + 17, 0]);
 assert.deepEqual(fp(['multi', 'forge', 'soulbind', 'forge']), [15 + 5 + 15, 0]);
 assert.deepEqual(fp(['heatUp', 'soulbind', 'soulbind', 'forge']), [10 + 23, 0]);
@@ -87,6 +86,12 @@ assert.deepEqual(unseen(['forge', 'forge']), [15, 0]);
 assert.deepEqual(unseen(['forge', 'forge'], { unseenTypes: false }), [20, 0]);
 assert.deepEqual(unseen(['heatUp', 'forge']), [34, 0]);
 assert.deepEqual(fp(['forge', 'season']), [10, 0]);
+// Real crafts, 2026-12-30 (Frost Dagger)
+const real = kinds => E.play({ ...forge, start: 1 }, kinds.map(k => F[k]), rules, low);
+assert.deepEqual(real(['pyro', 'reforge', 'reforge', 'pyro']), [57, 21]);
+assert.deepEqual(real(['reforge', 'pyro', 'pyro', 'pyro', 'reforge']), [85, 31]);
+assert.deepEqual(real(['pyro', 'reforge', 'pyro', 'pyro', 'charge']), [75, 21]);
+assert.deepEqual(real(['charge', 'reforge', 'pyro']), [29, 29]);
 // Alchemy
 const alch = { ...forge, cards: BUILDINGS[2].cards }, A = Object.fromEntries(alch.cards.map(c => [c.kind, c]));
 const ap = (kinds, r = {}) => E.play(alch, kinds.map(k => A[k]), { ...rules, ...r }, low).sort((a, b) => b - a);
@@ -144,7 +149,7 @@ const upPlay = kinds => E.play(alch, kinds.map(k => up[k]), rules, low).sort((a,
 assert.deepEqual(upPlay(['ingredients', 'grind']), [18, 6]);
 assert.deepEqual(upPlay(['overload', 'reversal', 'enchant']), [100 + (6 - 3) * 2, 30]); // loses 3 and gains 6 at Reversal and at Enchant
 assert.deepEqual(upPlay(['ingredients', 'enchant', 'fuse']), [39, 29]);
-const cook = { deckSize: 3, colors: 2, bonus: { kind: 'none', v: {} }, stars: [], cards: BUILDINGS[0].cards };
+const cook = { start: 0, deckSize: 3, colors: 2, bonus: { kind: 'none', v: {} }, stars: [], cards: BUILDINGS[0].cards };
 const K9 = Object.fromEntries(cook.cards.map(c => { const x = JSON.parse(JSON.stringify(c)); if (c.next.length) E.setLevel(x, c, c.next[0].level); return [c.kind, x]; }));
 const cookPlay = (kinds, r = {}, rng = low) => E.play(cook, kinds.map(k => K9[k]), { ...rules, ...r }, rng);
 assert.deepEqual(cookPlay(['cut', 'cut', 'cut']), [(1 + 3 + 5) * 13, 0]);
@@ -154,7 +159,7 @@ assert.deepEqual(cookPlay(['ferment', 'heat'], {}, never), [0, 40]);
 assert.deepEqual(cookPlay(['ferment', 'slow', 'heat'], { heatChains: true }, never), [20, 60]);
 for (const b of BUILDINGS) for (const c of b.cards) for (const n of c.next || []) {
   const target = BUILDINGS.flatMap(x => x.items).find(i => i.name === n.need.item);
-  assert.ok(target && n.need.stars <= target.stars.length && n.level > c.level, c.name);
+  assert.ok(n.need.spend ? n.need.count > 0 : target && n.need.stars <= target.stars.length && n.level > c.level, c.name);
 }
 // One-time x2 on the final quality: 2 Forge always end at 25 or 0, or 50 with the boost
 const twoForge = { ...forge, deckSize: 2, stars: [50], bonus: { kind: 'none', v: {} } }, only = forge.cards.map(c => c.kind === 'forge' ? 2 : 0);
@@ -172,6 +177,7 @@ assert.ok(boosted > 0.45 && boosted < 0.55, 'boost ' + boosted);
   const at = name => steps.findIndex(s => s.unlocks.some(u => u.name === name));
   assert.deepEqual(steps[0].unlocks.map(u => u.name), ['Heat Control', 'Enchant']);
   assert.equal(steps[0].crafts, 10);
+  assert.deepEqual(steps[0].unlocks.map(u => [u.to, u.then]), [[5, 7], [3, 3]]); // Heat Control goes on to 7 for materials
   assert.deepEqual([at('Heat Up'), at('Cut'), at('Multi-Forge')], [1, 2, 3]); // Heat Up opens the way to Cut
   assert.deepEqual(stuck.map(g => g.item.name), ['Coldseal Gel']);
   assert.equal(BUILDINGS[2].cards.find(c => c.name === 'Enchant').level, 2); // the real cards stay untouched
